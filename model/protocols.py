@@ -2,6 +2,7 @@ from abc import ABC, abstractmethod
 from datetime import datetime
 from uuid import UUID
 from typing import Iterator
+from observer import OnEventSubscriber
 
 
 class Note(ABC):
@@ -40,6 +41,21 @@ class Note(ABC):
 
 
 class Notes(ABC):
+    @property
+    @abstractmethod
+    def note_was_created(self) -> OnEventSubscriber[Note, None]:
+        ...
+
+    @property
+    @abstractmethod
+    def note_was_changed(self) -> OnEventSubscriber[Note, None]:
+        ...
+
+    @property
+    @abstractmethod
+    def note_was_deleted(self) -> OnEventSubscriber[Note, None]:
+        ...
+
     @abstractmethod
     def __iter__(self) -> Iterator[Note]:
         ...
