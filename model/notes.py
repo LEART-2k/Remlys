@@ -1,4 +1,4 @@
-from typing import Iterator
+from typing import Iterable, Iterator
 from uuid import UUID
 
 from attrs import frozen, field
@@ -10,6 +10,10 @@ from observer import Event, OnEventSubscriber
 
 @frozen
 class Notes(proto.Notes):
+    @classmethod
+    def make(cls, notes: Iterable[proto.Note]) -> "Notes":
+        return cls({note.id: note for note in notes})
+
     _notes: dict[UUID, proto.Note] = field(factory=dict)
     _note_was_created: Event[proto.Note, None] = field(factory=Event)
     _note_was_changed: Event[proto.Note, None] = field(factory=Event)

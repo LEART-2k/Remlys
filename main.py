@@ -1,36 +1,35 @@
+from pathlib import Path
+
 import model.protocols as proto
 from model.notes import Notes
-
-
-def on_note_created(note: proto.Note) -> None:
-    print(f"Создана заметка: {note.title}")
-
-
-def on_note_changed(note: proto.Note) -> None:
-    print(f"Изменена заметка: {note.title} — {note.text}")
-
-
-def on_note_deleted(note: proto.Note) -> None:
-    print(f"Удалена заметка: {note.title}")
+from storage.database import Database
+from storage.notes_storage import NotesStorage
 
 
 def main() -> None:
-    notes: proto.Notes = Notes()
+    database: Database = Database.make(Path("data") / "remlys.db")
 
-    notes.note_was_created.subscribe(on_note_created)
-    notes.note_was_changed.subscribe(on_note_changed)
-    notes.note_was_deleted.subscribe(on_note_deleted)
+    try:
+        storage: NotesStorage = NotesStorage(database)
+        notes: proto.Notes = Notes()
 
-    note: proto.Note = notes.create("WORKING", "Created ui")
+        notes.note_was_created.subscribe(storage.save)
 
-    notes.change_title(note.id, "task")
-    notes.change_text(note.id, "add MORE MORE functionalities!")
+        note: proto.Note = notes.create(
+            "Remlys",
+            "Save file"
+        )
 
-    notes.delete(note.id)
+        print(f"file saved: {note.title}")
+        print(f"ID: {note.id}")
+
+    finally:
+        database.close()
 
 
 if __name__ == "__main__":
     main()
+
 
 # print("hello world")
 # print("hello world")
