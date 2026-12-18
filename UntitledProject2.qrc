@@ -1,0 +1,28 @@
+<RCC>
+    <qresource>
+        <file>qtquickcontrols2.conf</file>
+        <file>UntitledProject2.qmlproject</file>
+        <file>UntitledProject2Content/App.qml</file>
+        <file>UntitledProject2Content/fonts/Inter.ttf</file>
+        <file>UntitledProject2Content/images/bell.svg</file>
+        <file>UntitledProject2Content/images/calendar.svg</file>
+        <file>UntitledProject2Content/images/notes.svg</file>
+        <file>UntitledProject2Content/images/plus.svg</file>
+        <file>UntitledProject2Content/images/search.svg</file>
+        <file>UntitledProject2Content/images/settings.svg</file>
+        <file>UntitledProject2Content/NoteEditor.ui.qml</file>
+        <file>UntitledProject2Content/remlysFonts/Jost_700Bold.ttf</file>
+        <file>UntitledProject2Content/remlysFonts/Lora_400Regular_Italic.ttf</file>
+        <file>UntitledProject2Content/remlysFonts/Lora_700Bold_Italic.ttf</file>
+        <file>UntitledProject2Content/RemlysHome.qml</file>
+        <file>UntitledProject2Content/remlysHome/dream.gif</file>
+        <file>UntitledProject2Content/remlysHome/panel.svg</file>
+        <file>UntitledProject2Content/remlysHome/pencil.gif</file>
+        <file>UntitledProject2Content/remlysHome/read.gif</file>
+        <file>UntitledProject2Content/remlysHome/recent.svg</file>
+        <file>UntitledProject2Content/remlysHome/tea.gif</file>
+        <file>UntitledProject2Content/remlysHome/wave.gif</file>
+        <file>UntitledProject2Content/RemlysPanel.qml</file>
+        <file>UntitledProject2Content/Screen01.ui.qml</file>
+    </qresource>
+</RCC>
