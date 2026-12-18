@@ -1,34 +1,37 @@
+import sys
+
+from contextlib import closing
 from pathlib import Path
 
-import model.protocols as proto
-from model.notes import Notes
-from storage.database import Database
-from storage.notes_storage import NotesStorage
+from PySide6.QtGui import QGuiApplication
+
+from application import Application
+from view.qml_view import QmlView
+from viewmodel.notes_view_model import NotesViewModel
 
 
-def main() -> None:
-    database: Database = Database.make(Path("data") / "remlys.db")
+def main() -> int:
+    root: Path = Path(__file__).resolve().parent
 
-    try:
-        storage: NotesStorage = NotesStorage(database)
-        notes: proto.Notes = Notes()
+    qt_application: QGuiApplication = QGuiApplication(sys.argv)
 
-        notes.note_was_created.subscribe(storage.save)
+    qt_application.setApplicationName("Remlys")
+    qt_application.setApplicationVersion("0.1.0")
 
-        note: proto.Note = notes.create(
-            "Remlys",
-            "Save file"
-        )
+    with closing(Application.make(root / "data" / "remlys.db")) as application:
+        view: QmlView = QmlView()
 
-        print(f"file saved: {note.title}")
-        print(f"ID: {note.id}")
+        notes_view_model: NotesViewModel = NotesViewModel(application.notes)
 
-    finally:
-        database.close()
+        view.set_context_property("notesViewModel", notes_view_model)
+
+        view.load(root / "view" / "qml" / "App.qml")
+
+        return qt_application.exec()
 
 
 if __name__ == "__main__":
-    main()
+    sys.exit(main())
 
 
 # print("hello world")

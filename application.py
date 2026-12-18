@@ -1,0 +1,63 @@
+from pathlib import Path
+from uuid import UUID
+
+from attrs import frozen
+
+import model.protocols as proto
+from model.attachments import Attachments
+from model.notes import Notes
+from storage.attachments_storage import AttachmentsStorage
+from storage.database import Database
+from storage.notes_storage import NotesStorage
+
+
+@frozen
+class Application:
+    @classmethod
+    def make(cls, database_path: Path) -> "Application":
+        database: Database = Database.make(database_path)
+
+        try:
+            notes_storage: NotesStorage = NotesStorage(database)
+            attachments_storage: AttachmentsStorage = AttachmentsStorage(database)
+
+            notes: Notes = Notes.make(notes_storage.load())
+
+            return cls(database, notes, notes_storage, attachments_storage)
+
+        except BaseException:
+            database.close()
+            raise
+
+    _database: Database
+    _notes: proto.Notes
+    _notes_storage: NotesStorage
+    _attachments_storage: AttachmentsStorage
+
+    def __attrs_post_init__(self) -> None:
+        self._subscribe()
+
+    @property
+    def notes(self) -> proto.Notes:
+        return self._notes
+
+    def attachments_for(self, note_id: UUID) -> proto.Attachments:
+        self._notes.get(note_id)
+
+        attachments: Attachments = Attachments.make(
+            note_id,
+            self._attachments_storage.load(note_id)
+        )
+
+        attachments.attachment_was_added.subscribe(self._attachments_storage.save)
+        attachments.attachment_was_deleted.subscribe(self._attachments_storage.delete)
+
+        return attachments
+
+    def close(self) -> None:
+        self._database.close()
+
+    def _subscribe(self) -> None:
+        self._notes.note_was_created.subscribe(self._notes_storage.save)
+        self._notes.note_was_changed.subscribe(self._notes_storage.update)
+        self._notes.note_was_deleted.subscribe(self._notes_storage.delete)

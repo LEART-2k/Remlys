@@ -14,6 +14,8 @@ class Database:
         connection: sqlite3.Connection = sqlite3.connect(path)
         connection.row_factory = sqlite3.Row
 
+        connection.execute("PRAGMA foreign_keys = ON")
+
         return cls(connection)
 
     _connection: sqlite3.Connection

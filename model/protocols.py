@@ -3,6 +3,7 @@ from datetime import datetime
 from uuid import UUID
 from typing import Iterator
 from observer import OnEventSubscriber
+from pathlib import Path
 
 
 class Note(ABC):
@@ -31,12 +32,39 @@ class Note(ABC):
     def updated_at(self) -> datetime:
         ...
 
+    @property
+    @abstractmethod
+    def html(self) -> str:
+        ...
+
+    @property
+    @abstractmethod
+    def color(self) -> str:
+        ...
+
+    @property
+    @abstractmethod
+    def pinned(self) -> bool:
+        ...
+
     @abstractmethod
     def with_title(self, title: str) -> "Note":
         ...
 
     @abstractmethod
     def with_text(self, text: str) -> "Note":
+        ...
+
+    @abstractmethod
+    def with_content(self, text: str, html: str) -> "Note":
+        ...
+
+    @abstractmethod
+    def with_color(self, color: str) -> "Note":
+        ...
+
+    @abstractmethod
+    def with_pinned(self, pinned: bool) -> "Note":
         ...
 
 
@@ -65,7 +93,14 @@ class Notes(ABC):
         ...
 
     @abstractmethod
-    def create(self, title: str, text: str) -> Note:
+    def create(
+        self,
+        title: str,
+        text: str,
+        html: str = "",
+        color: str = "#b5a6f0",
+        pinned: bool = False
+    ) -> Note:
         ...
 
     @abstractmethod
@@ -81,9 +116,112 @@ class Notes(ABC):
         ...
 
     @abstractmethod
+    def change_content(self, note_id: UUID, text: str, html: str) -> None:
+        ...
+
+    @abstractmethod
+    def change_color(self, note_id: UUID, color: str) -> None:
+        ...
+
+    @abstractmethod
+    def change_pinned(self, note_id: UUID, pinned: bool) -> None:
+        ...
+
+    @abstractmethod
+    def update(
+        self,
+        note_id: UUID,
+        title: str,
+        text: str,
+        html: str,
+        color: str,
+        pinned: bool
+    ) -> None:
+        ...
+
+    @abstractmethod
     def delete(self, note_id: UUID) -> None:
         ...
 
     @abstractmethod
     def search(self, query: str) -> Iterator[Note]:
+        ...
+
+
+class Attachment(ABC):
+    @property
+    @abstractmethod
+    def id(self) -> UUID:
+        ...
+
+    @property
+    @abstractmethod
+    def note_id(self) -> UUID:
+        ...
+
+    @property
+    @abstractmethod
+    def name(self) -> str:
+        ...
+
+    @property
+    @abstractmethod
+    def data(self) -> bytes:
+        ...
+
+    @property
+    @abstractmethod
+    def created_at(self) -> datetime:
+        ...
+
+    @property
+    @abstractmethod
+    def size(self) -> int:
+        ...
+
+    @property
+    @abstractmethod
+    def extension(self) -> str:
+        ...
+
+
+class Attachments(ABC):
+    @property
+    @abstractmethod
+    def note_id(self) -> UUID:
+        ...
+
+    @property
+    @abstractmethod
+    def attachment_was_added(self) -> OnEventSubscriber[Attachment, None]:
+        ...
+
+    @property
+    @abstractmethod
+    def attachment_was_deleted(self) -> OnEventSubscriber[UUID, None]:
+        ...
+
+    @property
+    @abstractmethod
+    def total_size(self) -> int:
+        ...
+
+    @abstractmethod
+    def __iter__(self) -> Iterator[Attachment]:
+        ...
+
+    @abstractmethod
+    def __len__(self) -> int:
+        ...
+
+    @abstractmethod
+    def add(self, path: Path) -> Attachment:
+        ...
+
+    @abstractmethod
+    def get(self, attachment_id: UUID) -> Attachment:
+        ...
+
+    @abstractmethod
+    def delete(self, attachment_id: UUID) -> None:
         ...
