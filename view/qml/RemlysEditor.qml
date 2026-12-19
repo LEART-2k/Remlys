@@ -25,6 +25,8 @@ FocusScope {
     property bool ruled: true
     property string tint
     property var files: []
+    property var removedIds: []
+    property bool fileLoadFailed: false
     property string message
     property string tool: ""
     readonly property var types: ["Заметка","Расписание","Напоминание"]
@@ -49,7 +51,14 @@ FocusScope {
         // Новый документ не должен наследовать шрифт предыдущей заметки.
         body.clear()
         body.text=r.html||r.plain||""
-        files=r.files||[]
+        let loadedFiles = r.files || []
+        if (kind === 0 && uid && notesBackend && typeof notesBackend.list_files === "function") {
+            const result = notesBackend.list_files(uid)
+            if (result && !result.error)
+                loadedFiles = result.files
+            else
+                loadedFiles = null
+        }
         tint=r.tint||"#b5a6f0"
         dateField.text=r.date||Qt.formatDate(new Date(),"dd.MM.yyyy")
         begin.text=r.begin||"17:00"
@@ -59,7 +68,10 @@ FocusScope {
         place.text=r.location||""
         alarm.currentIndex=r.alarmIndex||0
         pinned=r.pinned||false
-        message=""
+        removedIds = []
+        fileLoadFailed = loadedFiles === null
+        files = loadedFiles || []
+        message = fileLoadFailed ? "Не удалось загрузить вложения. Открой заметку ещё раз." : ""
         showing=true
         if (body.length) {
             body.cursorPosition = body.length
@@ -94,8 +106,8 @@ FocusScope {
             message = "Для сохранения заметок запусти Remlys через main.py"
             return
         }
-        if (kind === 0 && files.length) {
-            message = "Вложения пока не сохраняются. Убери их, чтобы сохранить заметку."
+        if (kind === 0 && (fileLoadFailed || typeof notesBackend.list_files !== "function")) {
+            message = "Вложения не загружены. Проверь подключение Python."
             return
         }
         let key=titleField.text.trim()
@@ -108,7 +120,7 @@ FocusScope {
             message="Проверь начало и конец";showTool("clock");return
         }
         let entry={uid:uid,kind:kind,title:key||plain.trim().slice(0,60)||"Без названия",
-            html:body.text,plain:plain,files:files,tint:tint,pinned:!kind&&pinned,
+            html:body.text,plain:plain,files:files,removedIds:removedIds,tint:tint,pinned:!kind&&pinned,
             date:kind?dateField.text:"",begin:kind&&!day?begin.text:"",finish:kind===1&&!day?finish.text:"",
             allDay:day,repeatIndex:kind?repeatBox.currentIndex:0,location:kind===1?place.text:"",
             alarmIndex:kind===1?alarm.currentIndex:0,
@@ -267,10 +279,27 @@ FocusScope {
             else if (old!==mark && !(mark==="☐ " && old==="☑ ")) body.insert(start,mark)
         }
     }
+    function addFiles(urls) {
+        const updated = files.slice()
+        for (const url of urls) {
+            const source = url.toString()
+            if (!updated.some(file => file.url === source)) {
+                updated.push({id: "", url: source, name: decodeURIComponent(source.split("/").pop())})
+            }
+        }
+        files = updated
+        message = ""
+    }
+    function removeFile(index) {
+        const file = files[index]
+        if (file.id)
+            removedIds = removedIds.concat([file.id])
+        files = files.filter((f, i) => i !== index)
+    }
     FileDialog {
         id: picker
         fileMode: FileDialog.OpenFiles
-        onAccepted: root.files=Array.from(new Set(root.files.concat(selectedFiles.map(f=>f.toString()))))
+        onAccepted: root.addFiles(selectedFiles)
     }
     Shortcut { sequence: "Escape"; enabled: root.showing && !options.visible && !picker.visible && !confirmDelete.visible; onActivated: root.closeEditor() }
     Shortcut { sequence: "Ctrl+S"; enabled: root.showing && !options.visible && !picker.visible && !confirmDelete.visible; onActivated: root.save() }
@@ -473,11 +502,13 @@ FocusScope {
             visible:root.files.length>0;orientation:ListView.Horizontal;spacing:6;clip:true
             model:root.files
             delegate:Btn {
-                required property string modelData
+                required property var modelData
                 required property int index
-                text:decodeURIComponent(modelData.split("/").pop())+"  ×";chip:true;symbol:"file"
-                hint:"Убрать из записи"
-                onClicked:root.files=root.files.filter((v,i)=>i!==index)
+                text: modelData.name + "  ×"
+                chip: true
+                symbol: "file"
+                hint: "Убрать из записи"
+                onClicked: root.removeFile(index)
             }
         }
         Text {
