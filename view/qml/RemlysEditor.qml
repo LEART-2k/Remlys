@@ -40,11 +40,14 @@ FocusScope {
     }
     function start(item) {
         if (showing) return
+        pendingFormat = false
         let r=item||{}
         uid = r.uid || ""
         kind = r.kind || 0
         originalKind = kind
         titleField.text=r.title||""
+        // Новый документ не должен наследовать шрифт предыдущей заметки.
+        body.clear()
         body.text=r.html||r.plain||""
         files=r.files||[]
         tint=r.tint||"#b5a6f0"
@@ -58,6 +61,10 @@ FocusScope {
         pinned=r.pinned||false
         message=""
         showing=true
+        if (body.length) {
+            body.cursorPosition = body.length
+            body.cursorPosition = 0
+        }
         titleField.forceActiveFocus()
     }
     function closeEditor() {
@@ -65,6 +72,19 @@ FocusScope {
         showing=false
         nav.forceActiveFocus()
     }
+    function deleteNote() {
+        if (!confirmDelete.visible || !uid || originalKind !== 0 || kind !== 0 || !notesBackend)
+            return
+
+        const error = notesBackend.delete_note(uid)
+        confirmDelete.close()
+        if (error !== "") {
+            message = error || "Не удалось удалить заметку"
+            return
+        }
+        closeEditor()
+    }
+
     function save() {
         if (uid && kind !== originalKind) {
             message = "Изменение типа сохранённой записи пока недоступно"
@@ -116,10 +136,127 @@ FocusScope {
         tool=name
         options.open()
     }
+    // Без выделения сохраняем стиль ввода, не форматируя слово под курсором.
+    property bool pendingFormat: false
+    property int pendingStart: 0
+    property int pendingLength: 0
+    property bool nextBold: false
+    property bool nextItalic: false
+    readonly property bool boldOn: pendingFormat ? nextBold : body.cursorSelection.font.bold
+    readonly property bool italicOn: pendingFormat ? nextItalic : body.cursorSelection.font.italic
+    readonly property bool canFormat: showing && body.activeFocus && !options.visible
+                                      && !picker.visible && !confirmDelete.visible
+
+    function armFormat(bold, italic) {
+        pendingStart = body.cursorPosition
+        pendingLength = body.length
+        nextBold = bold
+        nextItalic = italic
+        pendingFormat = true
+    }
+
+    function toggleStyle(name) {
+        if (body.selectionStart !== body.selectionEnd) {
+            pendingFormat = false
+            styleSelection(name)
+            return
+        }
+        armFormat(name === "bold" ? !boldOn : boldOn,
+                  name === "italic" ? !italicOn : italicOn)
+    }
+
+    function styleSelection(name) {
+        const first = body.selectionStart
+        const last = body.selectionEnd
+        const backwards = body.cursorPosition === first
+        // Участки с разными шрифтами правим раздельно, сохраняя второй стиль.
+        const runs = []
+        let allOn = true
+        const text = body.getText(first, last)
+        const html = body.getFormattedText(first, last)
+        const mixed = html.includes("<span") &&
+                      !/<!--StartFragment--><span[^>]*>[^<]*<\/span><!--EndFragment-->/.test(html)
+        for (let i = first; i < last;) {
+            const step = text.codePointAt(i - first) > 0xffff ? 2 : 1
+            const end = mixed ? Math.min(last, i + step) : last
+            body.select(i, end)
+            const f = body.cursorSelection.font
+            const bold = f.bold
+            const italic = f.italic
+            const prev = runs[runs.length - 1]
+            if (prev && prev.bold === bold && prev.italic === italic)
+                prev.end = end
+            else
+                runs.push({start:i, end:end, bold:bold, italic:italic})
+            if (!(name === "bold" ? bold : italic))
+                allOn = false
+            i = end
+        }
+        for (const run of runs) {
+            if (run[name] === !allOn)
+                continue
+            body.select(run.start, run.end)
+            if (name === "bold")
+                body.cursorSelection.font.bold = !allOn
+            else
+                body.cursorSelection.font.italic = !allOn
+        }
+        body.select(backwards ? last : first, backwards ? first : last)
+    }
+
+    // Составной ввод и вставка из буфера могут пройти мимо обработчика клавиш.
+    function finishInput() {
+        const added = body.length - pendingLength
+        const start = pendingStart, end = start + added
+        pendingFormat = false
+        if (added <= 0 || body.cursorPosition !== end || body.selectionStart !== body.selectionEnd)
+            return
+        body.select(start, end)
+        let font = body.cursorSelection.font
+        font.bold = nextBold
+        font.italic = nextItalic
+        body.cursorSelection.font = font
+        body.cursorPosition = end
+    }
+
+    function handleTyping(event) {
+        if (body.selectionStart !== body.selectionEnd)
+            return
+        if (event.matches(StandardKey.Undo) || event.matches(StandardKey.Redo)) {
+            pendingFormat = false
+            return
+        }
+        if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter ||
+            event.key === Qt.Key_Backspace || event.key === Qt.Key_Delete) {
+            const bold = boldOn, italic = italicOn
+            pendingFormat = false
+            Qt.callLater(function() {
+                if (root.canFormat && body.selectionStart === body.selectionEnd &&
+                        (bold !== root.boldOn || italic !== root.italicOn))
+                    root.armFormat(bold, italic)
+            })
+            return
+        }
+        if (!pendingFormat || !event.text || body.inputMethodComposing || /[\u0000-\u001f\u007f]/.test(event.text)
+                || (event.modifiers & Qt.MetaModifier)
+                || ((event.modifiers & Qt.ControlModifier) && !(event.modifiers & Qt.AltModifier)))
+            return
+        // Первый символ задаёт стиль. Дальше Qt наследует его при обычном вводе.
+        const escaped = event.text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
+        const css = "white-space:pre; font-weight:" + (nextBold ? 700 : 400)
+                  + "; font-style:" + (nextItalic ? "italic" : "normal")
+        event.accepted = true
+        pendingFormat = false
+        body.insert(body.cursorPosition, '<span style="' + css + '">' + escaped + '</span>')
+    }
+
+    Shortcut { sequence: "Ctrl+B"; enabled: root.canFormat; onActivated: root.formatText("bold") }
+    Shortcut { sequence: "Ctrl+I"; enabled: root.canFormat; onActivated: root.formatText("italic") }
+
     function formatText(name) {
         body.forceActiveFocus()
-        if (name==="bold") body.cursorSelection.font.bold=!body.cursorSelection.font.bold
-        else if (name==="italic") body.cursorSelection.font.italic=!body.cursorSelection.font.italic
+        if (name === "bold" || name === "italic")
+            toggleStyle(name)
         else {
             let pos=body.selectionStart
             let start=body.getText(0,pos).replace(/\u2029/g,"\n").lastIndexOf("\n")+1
@@ -135,8 +272,8 @@ FocusScope {
         fileMode: FileDialog.OpenFiles
         onAccepted: root.files=Array.from(new Set(root.files.concat(selectedFiles.map(f=>f.toString()))))
     }
-    Shortcut { sequence: "Escape"; enabled: root.showing && !options.visible && !picker.visible; onActivated: root.closeEditor() }
-    Shortcut { sequence: "Ctrl+S"; enabled: root.showing && !options.visible && !picker.visible; onActivated: root.save() }
+    Shortcut { sequence: "Escape"; enabled: root.showing && !options.visible && !picker.visible && !confirmDelete.visible; onActivated: root.closeEditor() }
+    Shortcut { sequence: "Ctrl+S"; enabled: root.showing && !options.visible && !picker.visible && !confirmDelete.visible; onActivated: root.save() }
     Rectangle { anchors.fill: parent; color: "#52303140" }
     MouseArea { anchors.fill: parent; acceptedButtons: Qt.AllButtons; onWheel: wheel=>wheel.accepted=true }
     component Btn: Button {
@@ -203,9 +340,16 @@ FocusScope {
             anchors.right:parent.right; anchors.rightMargin:sheet.pad
             y:sheet.small?14:24; spacing:5
             Text { visible:sheet.width>780; text:root.uid?"Редактирование   ":"●  Черновик   ";color:"#797984";font.family:root.family;font.pixelSize:14;anchors.verticalCenter:parent.verticalCenter }
-            Btn {symbol:"undo";hint:"Отменить";enabled:body.canUndo;onClicked:body.undo()}
-            Btn {symbol:"redo";hint:"Повторить";enabled:body.canRedo;onClicked:body.redo()}
+            Btn {symbol:"undo";hint:"Отменить";enabled:body.canUndo;onClicked:{root.pendingFormat=false;body.undo()}}
+            Btn {symbol:"redo";hint:"Повторить";enabled:body.canRedo;onClicked:{root.pendingFormat=false;body.redo()}}
             Btn {objectName:"ruling";symbol:"ruled";hint:"Разлиновка";active:root.ruled;onClicked:root.ruled=!root.ruled}
+            Btn {
+                objectName: "deleteNoteButton"
+                visible: root.uid.length > 0 && root.kind === 0 && root.originalKind === 0 && !!root.notesBackend
+                text: "Удалить"
+                palette.buttonText: "#ac3434"
+                onClicked: confirmDelete.open()
+            }
             Btn {objectName:"closeButton";text:"×";width:40;font.pixelSize:23;chip:true;hint:"Закрыть без сохранения";onClicked:root.closeEditor()}
         }
         Rectangle {id:rule;y:sheet.small?68:88;width:parent.width;height:1;color:"#e6e6ec"}
@@ -247,7 +391,7 @@ FocusScope {
                             objectName:modelData
                             symbol:modelData;hint:sheet.tips[modelData];width:42;height:sheet.step
                             focusPolicy:Qt.NoFocus
-                            active:modelData==="bold"?body.cursorSelection.font.bold:modelData==="italic"?body.cursorSelection.font.italic:false
+                            active: modelData === "bold" ? root.boldOn : modelData === "italic" ? root.italicOn : false
                             onClicked:root.formatText(modelData)
                         }
                     }
@@ -312,6 +456,13 @@ FocusScope {
                     selectByMouse:true;persistentSelection:true
                     font.family:root.family;font.pixelSize:18
                     color:"#262630";selectionColor:"#d6ceff";selectedTextColor:"#25252a"
+                    Keys.onPressed: event => root.handleTyping(event)
+                    onCursorPositionChanged: {
+                        if (root.pendingFormat && length === root.pendingLength && cursorPosition !== root.pendingStart)
+                            root.pendingFormat = false
+                    }
+                    onTextChanged: if (root.pendingFormat) root.finishInput()
+                    onSelectedTextChanged: if (selectionStart !== selectionEnd) root.pendingFormat = false
                     onCursorRectangleChanged:Qt.callLater(scroll.reveal)
                     Text {visible:!body.length;text:"Начни писать…";font:body.font;color:"#92929d"}
                 }
@@ -339,6 +490,70 @@ FocusScope {
             anchors.right:parent.right;anchors.rightMargin:sheet.pad;y:sheet.foot-24
             text:"Сохранить";width:145;height:48;dark:true;font.pixelSize:16
             onClicked:root.save()
+        }
+        Popup {
+            id: confirmDelete
+            objectName: "confirmDelete"
+            parent: Overlay.overlay
+            anchors.centerIn: parent
+            width: Math.min(396, parent.width - 32)
+            padding: 22
+            modal: true
+            focus: true
+            closePolicy: Popup.CloseOnEscape
+            onOpened: cancelDelete.forceActiveFocus()
+            background: Rectangle {
+                radius: 18
+                color: "#ffffff"
+                border.color: "#e0e0e7"
+            }
+            contentItem: Column {
+                spacing: 14
+                Text {
+                    text: "Удалить заметку?"
+                    font.family: root.family
+                    font.pixelSize: 20
+                    font.bold: true
+                    color: "#202024"
+                }
+                Text {
+                    width: parent.width
+                    text: titleField.text.trim() || "Без названия"
+                    textFormat: Text.PlainText
+                    font.family: root.family
+                    font.pixelSize: 16
+                    color: "#202024"
+                    elide: Text.ElideRight
+                }
+                Text {
+                    width: parent.width
+                    text: "Заметка и все её вложения будут удалены без возможности восстановления."
+                    font.family: root.family
+                    font.pixelSize: 15
+                    color: "#595961"
+                    wrapMode: Text.Wrap
+                }
+                Row {
+                    anchors.right: parent.right
+                    spacing: 10
+                    Btn {
+                        id: cancelDelete
+                        objectName: "cancelDeleteButton"
+                        text: "Отмена"
+                        onClicked: confirmDelete.close()
+                    }
+                    Btn {
+                        objectName: "confirmDeleteButton"
+                        text: "Удалить"
+                        dark: true
+                        background: Rectangle {
+                            radius: 12
+                            color: parent.down ? "#922828" : parent.hovered ? "#ad3333" : "#c13939"
+                        }
+                        onClicked: root.deleteNote()
+                    }
+                }
+            }
         }
         Popup {
             id:options

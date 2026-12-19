@@ -101,7 +101,12 @@ class Notes(proto.Notes):
     def delete(self, note_id: UUID) -> None:
         note: proto.Note = self._notes.pop(note_id)
 
-        self._note_was_deleted.invoke(note)
+        try:
+            self._note_was_deleted.invoke(note)
+
+        except Exception:
+            self._notes[note_id] = note
+            raise
 
     def search(self, query: str) -> Iterator[proto.Note]:
         query = query.strip().casefold()
@@ -109,6 +114,10 @@ class Notes(proto.Notes):
         for note in self:
             if query in note.title.casefold() or query in note.text.casefold():
                 yield note
+
+    def restore(self, notes: Iterable[proto.Note]) -> None:
+        self._notes.clear()
+        self._notes.update((note.id, note) for note in notes)
 
     def _replace(self, note: proto.Note) -> None:
         self._notes[note.id] = note

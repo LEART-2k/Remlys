@@ -2,7 +2,8 @@ from pathlib import Path
 from uuid import UUID
 
 from attrs import frozen
-
+from contextlib import contextmanager
+from typing import Iterator
 import model.protocols as proto
 from model.attachments import Attachments
 from model.notes import Notes
@@ -30,7 +31,7 @@ class Application:
             raise
 
     _database: Database
-    _notes: proto.Notes
+    _notes: Notes
     _notes_storage: NotesStorage
     _attachments_storage: AttachmentsStorage
 
@@ -53,6 +54,21 @@ class Application:
         attachments.attachment_was_deleted.subscribe(self._attachments_storage.delete)
 
         return attachments
+
+    @contextmanager
+    def edit_notes(self) -> Iterator[None]:
+        snapshot: list[proto.Note] = list(self._notes)
+
+        try:
+            with self._database.transaction():
+                yield
+
+        except Exception:
+            self._notes.restore(snapshot)
+            raise
+
+    def file_names(self, note_id: UUID) -> dict[UUID, str]:
+        return self._attachments_storage.names(note_id)
 
     def close(self) -> None:
         self._database.close()

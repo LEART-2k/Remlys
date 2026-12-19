@@ -17,7 +17,7 @@ class AttachmentsStorage:
         self._prepare_table()
 
     def save(self, attachment: proto.Attachment) -> None:
-        with self._database.connection as connection:
+        with self._database.transaction() as connection:
             connection.execute("""
                 INSERT INTO attachments (
                     id,
@@ -53,11 +53,23 @@ class AttachmentsStorage:
             )
 
     def delete(self, attachment_id: UUID) -> None:
-        with self._database.connection as connection:
+        with self._database.transaction() as connection:
             connection.execute("""
                 DELETE FROM attachments
                 WHERE id = ?
             """, (str(attachment_id),))
+
+    def names(self, note_id: UUID) -> dict[UUID, str]:
+        cursor: sqlite3.Cursor = self._database.connection.execute("""
+            SELECT id, name
+            FROM attachments
+            WHERE note_id = ?
+            ORDER BY created_at
+        """, (str(note_id),))
+
+        return {
+            UUID(row["id"]): row["name"] for row in cursor
+        }
 
     def count(self, note_id: UUID) -> int:
         cursor: sqlite3.Cursor = self._database.connection.execute("""

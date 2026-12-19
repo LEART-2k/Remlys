@@ -21,7 +21,7 @@ def main() -> int:
     with closing(Application.make(root / "data" / "remlys.db")) as application:
         view: QmlView = QmlView()
 
-        notes_view_model: NotesViewModel = NotesViewModel(application.notes)
+        notes_view_model: NotesViewModel = NotesViewModel(application)
 
         view.set_context_property("notesViewModel", notes_view_model)
 

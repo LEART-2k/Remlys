@@ -19,7 +19,7 @@ class NotesStorage:
         self._prepare_table()
 
     def save(self, note: proto.Note) -> None:
-        with self._database.connection as connection:
+        with self._database.transaction() as connection:
             connection.execute("""
                 INSERT INTO notes (
                     id,
@@ -44,7 +44,7 @@ class NotesStorage:
             ))
 
     def update(self, note: proto.Note) -> None:
-        with self._database.connection as connection:
+        with self._database.transaction() as connection:
             connection.execute("""
                 UPDATE notes
                 SET title = ?,
