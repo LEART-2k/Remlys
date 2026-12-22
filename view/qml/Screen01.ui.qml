@@ -1,34 +1,50 @@
+import "styles"
+import "components"
+import "pages"
+import "editor"
 import QtQuick
 import QtQuick.Controls.Basic
-import QtQuick.Effects
+
 
 Rectangle {
     id: root
+    Theme { id: appTheme }
     objectName: "root"
     FontLoader {
         id: headingFont
-        source: "remlysFonts/Jost_700Bold.ttf"
+        source: appTheme.headingFont
     }
 
     width: 1400
     height: 900
-    color: "#FFFFFF"
+    color: appTheme.surface
 
     FontLoader {
         id: interFont
-        source: "fonts/Inter.ttf"
+        source: appTheme.bodyFont
     }
 
     // Содержимое под окном редактора
     Rectangle {
         id: mainPage
         enabled: !editorOverlay.visible
+        visible: !editorOverlay.visible
         anchors.fill: parent
-        color: "#ffffff"
+        color: appTheme.surface
         RemlysPanel {
             id: sidebar
+            RecentPanel {
+                id: recentPanel
+                searchActive: globalSearch.visible
+                editor: editorOverlay
+                family: appTheme.body
+                compact: sidebar.compact
+                y: 232 + sidebar.offset
+                width: parent.width
+                height: Math.max(0, parent.height - y - 64)
+            }
             height: parent.height
-            fontName: interFont.name
+            fontName: appTheme.body
         }
         Item {
             id: contentArea
@@ -39,32 +55,32 @@ Rectangle {
             anchors.bottom: parent.bottom
             RemlysHome {
                 id: homePage
+                editor: editorOverlay
                 navigation: sidebar
                 anchors.fill: parent
                 visible: sidebar.currentIndex === 4
-                fontName: interFont.name
+                fontName: appTheme.body
             }
             Text {
                 id: pageTitle
-                visible: sidebar.currentIndex !== 4
+                visible: sidebar.currentIndex === 0
                 objectName: "pageTitle"
                 x: 40
                 y: 34
                 text: sidebar.title
-                font.family: headingFont.status === FontLoader.Ready ? headingFont.name : interFont.name
+                font.family: appTheme.title
                 font.italic: false
-                font.pixelSize: 32
+                font.pixelSize: appTheme.titleSize
                 font.weight: Font.Bold
-                color: "#202020"
+                color: appTheme.ink
             }
-            Text {
-                x: 40
-                y: 110
+            SettingsPage {
+                id: preferences
+                anchors.fill: parent
+                selected: sidebar.currentIndex === 3
                 visible: sidebar.currentIndex === 3
-                text: sidebar.currentIndex === 1 ? "В расписании пока нет событий" : sidebar.currentIndex === 2 ? "Нет предстоящих напоминаний" : "Настройки появятся здесь"
-                font.family: interFont.name
-                font.pixelSize: 16
-                color: "#666666"
+                search: globalSearch
+                editor: editorOverlay
             }
             Item {
                 id: notesPage
@@ -77,15 +93,15 @@ Rectangle {
                     width: parent.width - 80
                     height: 46
                     radius: 10
-                    color: "#f7f7f7"
-                    border.color: searchField.activeFocus ? "#bbbbbb" : "#eeeeee"
+                    color: appTheme.panel
+                    border.color: searchField.activeFocus ? "#bbbbbb" : appTheme.outline
                     Image {
                         x: 16
                         y: 14
                         width: 18
                         height: 18
-                        source: "images/search.svg"
-                        opacity: 0.5
+                        source: "assets/icons/searchNeutral.svg"
+                        opacity: 0.95
                     }
                     TextField {
                         id: searchField
@@ -95,10 +111,10 @@ Rectangle {
                         height: parent.height
                         padding: 0
                         placeholderText: "Поиск заметок..."
-                        placeholderTextColor: "#737373"
-                        color: "#202020"
-                        font.family: interFont.name
-                        font.pixelSize: 14
+                        placeholderTextColor: appTheme.muted
+                        color: appTheme.ink
+                        font.family: appTheme.body
+                        font.pixelSize: appTheme.inputSize
                         font.weight: Font.Normal
                         background: Item {}
                     }
@@ -106,66 +122,78 @@ Rectangle {
 
                 Rectangle {
                     id: countBadge
-                    x: 40
-                    y: 175
-                    width: countRow.width + 28
-                    height: 32
-                    radius: 16
-                    color: "#eeeef1"
-                    Row {
-                        id: countRow
+                    x: pageTitle.x + pageTitle.width + 14
+                    y: pageTitle.y + (pageTitle.height - height) / 2
+                    height: 30
+                    radius: 15
+                    width: notesCount.width + 24
+                    color: appTheme.selected
+                    Text {
+                        id: notesCount
+                        objectName: "notesCount"
                         anchors.centerIn: parent
-                        spacing: 9
-                        Text {
-                            id: notesListTitle
-                            objectName: "notesListTitle"
-                            text: "Все заметки"
-                            font.family: interFont.name
-                            font.pixelSize: 13
-                            font.weight: Font.Medium
-                            color: "#46464e"
-                        }
-                        Text {
-                            id: notesCount
-                            objectName: "notesCount"
-                            text: editorOverlay.noteCount
-                            font.family: interFont.name
-                            font.pixelSize: 13
-                            font.weight: Font.Bold
-                            color: "#242429"
-                        }
+                        text: editorOverlay.noteCount
+                        font.family: appTheme.body
+                        font.pixelSize: appTheme.inputSize
+                        font.bold: true
+                        color: appTheme.ink
                     }
                 }
+            }
+            Schedule {
+                id: schedule
+                anchors.fill: parent
+                visible: sidebar.currentIndex === 1
+                editor: editorOverlay
+                family: appTheme.body
+                heading: appTheme.title
+            }
+            Reminders {
+                id: reminders
+                anchors.fill: parent
+                visible: sidebar.currentIndex === 2
+                editor: editorOverlay
+                family: appTheme.body
+                heading: appTheme.title
             }
             EntryList {
                 id: notesList
                 objectName: "notesList"
                 anchors.fill: parent
-                anchors.topMargin: sidebar.currentIndex === 0 ? 216 : 98
-                visible: sidebar.currentIndex < 3
+                anchors.topMargin: 168
+                visible: sidebar.currentIndex === 0
                 editor: editorOverlay
                 section: sidebar.currentIndex
                 query: section === 0 ? searchField.text : ""
-                family: interFont.name
+                family: appTheme.body
             }
         }
     }
-    MultiEffect {
-        anchors.fill: mainPage
-        source: mainPage
+    FrozenBackdrop {
+        id: frozenPage
+        anchors.fill: parent
+        sourceItem: mainPage
         visible: editorOverlay.visible
-        autoPaddingEnabled: false
-        blurEnabled: true
-        blurMax: 12
-        blur: editorOverlay.opacity * 0.32
     }
     RemlysEditor {
         id: editorOverlay
+        reminderPage: reminders
+        schedulePage: schedule
+        backdrop: frozenPage
         anchors.fill: parent
         home: homePage
         nav: sidebar
         search: searchField
-        family: interFont.name
-        heading: headingFont.name
+        family: appTheme.body
+        heading: appTheme.title
+    }
+
+    GlobalSearch {
+        id: globalSearch
+        page: mainPage
+        home: homePage
+        sidebar: recentPanel
+        editor: editorOverlay
+        family: appTheme.body
     }
 }

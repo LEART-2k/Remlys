@@ -10,6 +10,7 @@ from model.notes import Notes
 from storage.attachments_storage import AttachmentsStorage
 from storage.database import Database
 from storage.notes_storage import NotesStorage
+from storage.organizer_storage import OrganizerStorage
 
 
 @frozen
@@ -24,7 +25,9 @@ class Application:
 
             notes: Notes = Notes.make(notes_storage.load())
 
-            return cls(database, notes, notes_storage, attachments_storage)
+            organizer: OrganizerStorage = OrganizerStorage(database)
+
+            return cls(database, notes, notes_storage, attachments_storage, organizer)
 
         except BaseException:
             database.close()
@@ -34,6 +37,11 @@ class Application:
     _notes: Notes
     _notes_storage: NotesStorage
     _attachments_storage: AttachmentsStorage
+    _organizer: OrganizerStorage
+
+    @property
+    def organizer(self) -> OrganizerStorage:
+        return self._organizer
 
     def __attrs_post_init__(self) -> None:
         self._subscribe()

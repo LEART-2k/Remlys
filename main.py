@@ -19,15 +19,11 @@ def main() -> int:
     qt_application.setApplicationVersion("0.1.0")
 
     with closing(Application.make(root / "data" / "remlys.db")) as application:
-        view: QmlView = QmlView()
-
-        notes_view_model: NotesViewModel = NotesViewModel(application)
-
-        view.set_context_property("notesViewModel", notes_view_model)
-
-        view.load(root / "view" / "qml" / "App.qml")
-
-        return qt_application.exec()
+        with closing(NotesViewModel(application)) as model:
+            view = QmlView()
+            view.set_context_property("notesViewModel", model)
+            view.load(root / "view" / "qml" / "App.qml")
+            return qt_application.exec()
 
 
 if __name__ == "__main__":
