@@ -7,6 +7,8 @@ from PySide6.QtCore import QObject, Property, QTimer, Signal, Slot
 
 from application import Application
 from model.schedule import DATE_FORMAT, next_alarm, next_day
+from viewmodel.auto_save import AutoSave
+from viewmodel.draft_service import DraftService
 from viewmodel.entry_service import Entry, EntryService
 
 
@@ -18,6 +20,11 @@ class NotesViewModel(QObject):
         super().__init__()
         self._entries = EntryService(application)
         self._storage = application.organizer
+        self._drafts = DraftService(application.drafts)
+        self._auto_save = AutoSave(self._drafts)
+        self._auto_save.failed.connect(
+            lambda error: self.alert.emit("Ошибка автосохранения", error)
+        )
         self._records: list[Entry] = []
         self._alarms: dict[str, datetime] = {}
         self._reload()
@@ -27,6 +34,7 @@ class NotesViewModel(QObject):
 
     def close(self) -> None:
         self._timer.stop()
+        self._auto_save.flush()
         self._entries.close()
 
     @Property("QVariantList", notify=records_changed)
@@ -130,3 +138,45 @@ class NotesViewModel(QObject):
         except Exception:
             logging.exception("Ошибка записи настройки")
             self.alert.emit("Настройки", "Не удалось сохранить настройку " + name)
+
+    @Slot(str, result="QVariantMap")
+    def begin_draft(self, uid: str) -> Entry:
+        if not self._auto_save.flush():
+            return {"error": "Не удалось сохранить текущий черновик"}
+
+        try:
+            draft = next((
+                item for item in self._drafts.load()
+                if uid == "*" or str(item.entry_id or "") == uid
+            ), None)
+
+            self._auto_save.begin(draft)
+
+            if draft is None:
+                return {}
+
+            return {
+                "entry": draft.entry,
+                "time": draft.updated_at.strftime("%d.%m.%Y %H:%M")
+            }
+
+        except Exception as error:
+            return {"error": str(error)}
+
+    @Slot("QVariantMap")
+    def schedule_draft(self, entry: Entry) -> None:
+        self._auto_save.schedule(entry)
+
+    @Slot(result=bool)
+    def flush_draft(self) -> bool:
+        return self._auto_save.flush()
+
+    @Slot(result=bool)
+    def discard_draft(self) -> bool:
+        try:
+            self._auto_save.discard()
+            return True
+
+        except Exception as error:
+            self.alert.emit("Черновик", str(error))
+            return False

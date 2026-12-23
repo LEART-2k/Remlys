@@ -11,6 +11,7 @@ from storage.attachments_storage import AttachmentsStorage
 from storage.database import Database
 from storage.notes_storage import NotesStorage
 from storage.organizer_storage import OrganizerStorage
+from storage.drafts_storage import DraftsStorage
 
 
 @frozen
@@ -27,7 +28,16 @@ class Application:
 
             organizer: OrganizerStorage = OrganizerStorage(database)
 
-            return cls(database, notes, notes_storage, attachments_storage, organizer)
+            drafts: DraftsStorage = DraftsStorage(database)
+
+            return cls(
+                database,
+                notes,
+                notes_storage,
+                attachments_storage,
+                organizer,
+                drafts
+            )
 
         except BaseException:
             database.close()
@@ -38,10 +48,15 @@ class Application:
     _notes_storage: NotesStorage
     _attachments_storage: AttachmentsStorage
     _organizer: OrganizerStorage
+    _drafts: DraftsStorage
 
     @property
     def organizer(self) -> OrganizerStorage:
         return self._organizer
+
+    @property
+    def drafts(self) -> DraftsStorage:
+        return self._drafts
 
     def __attrs_post_init__(self) -> None:
         self._subscribe()

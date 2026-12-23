@@ -1,7 +1,7 @@
 from abc import ABC, abstractmethod
 from datetime import datetime
 from uuid import UUID
-from typing import Iterator
+from typing import Any, Iterator
 from observer import OnEventSubscriber
 from pathlib import Path
 
@@ -224,4 +224,30 @@ class Attachments(ABC):
 
     @abstractmethod
     def delete(self, attachment_id: UUID) -> None:
+        ...
+
+
+class Draft(ABC):
+    @property
+    @abstractmethod
+    def id(self) -> UUID:
+        ...
+
+    @property
+    @abstractmethod
+    def entry_id(self) -> UUID | None:
+        ...
+
+    @property
+    @abstractmethod
+    def entry(self) -> dict[str, Any]:
+        ...
+
+    @property
+    @abstractmethod
+    def updated_at(self) -> datetime:
+        ...
+
+    @abstractmethod
+    def update(self, entry: dict[str, Any]) -> "Draft":
         ...
