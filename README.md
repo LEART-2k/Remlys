@@ -20,7 +20,7 @@ We’re preparing our first beta for Windows.</p>
 
 ## Русский
 
-**Remlys** — персональный органайзер для Windows от **BBBW Studio**. Здесь можно записать идею, спланировать неделю и вовремя вспомнить о важном. Всё работает без интернета и регистрации, а твои данные остаются на твоём компьютере.
+**Remlys** — персональный органайзер для Windows от **BBBW Studio**. Здесь можно записать идею, спланировать неделю и вовремя вспомнить о важном. Всё работает, а твои данные остаются на твоём компьютере.
 
 Допустим, в пятницу у тебя презентация. Собери тезисы и картинки в заметке, добавь выступление в расписание и поставь напоминание за 15 минут до начала. Когда придёт время, карточка Remlys появится поверх других окон.
 
@@ -39,7 +39,7 @@ We’re preparing our first beta for Windows.</p>
 
 ## English
 
-**Remlys** is a personal organizer for Windows by **BBBW Studio**. Capture ideas, plan your week, and get a reminder when it matters. Remlys works offline, requires no account, and keeps your data on your computer.
+**Remlys** is a personal organizer for Windows by **BBBW Studio**. Capture ideas, plan your week, and get a reminder when it matters. Remlys works, and keeps your data on your computer.
 
 Say you’re giving a presentation on Friday. Collect your talking points and images in a note, add the presentation to your schedule, and set a reminder for 15 minutes before it starts. When it’s time, a Remlys notification will appear above your other windows.
 
