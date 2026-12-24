@@ -3,27 +3,43 @@ import sys
 from contextlib import closing
 from pathlib import Path
 
-from PySide6.QtGui import QGuiApplication
+from PySide6.QtGui import QWindow
+from PySide6.QtQml import QQmlApplicationEngine
+from PySide6.QtWidgets import QApplication
 
 from application import Application
 from view.qml_view import QmlView
+from view.system_tray import SystemTray, make_icon
 from viewmodel.notes_view_model import NotesViewModel
 
 
 def main() -> int:
     root: Path = Path(__file__).resolve().parent
+    qml: Path = root / "view" / "qml"
 
-    qt_application: QGuiApplication = QGuiApplication(sys.argv)
+    app: QApplication = QApplication(sys.argv)
 
-    qt_application.setApplicationName("Remlys")
-    qt_application.setApplicationVersion("0.1.0")
+    app.setApplicationName("Remlys")
+    app.setApplicationVersion("0.1.0")
+    app.setWindowIcon(make_icon(qml / "assets"))
 
     with closing(Application.make(root / "data" / "remlys.db")) as application:
         with closing(NotesViewModel(application)) as model:
-            view = QmlView()
+            engine: QQmlApplicationEngine = QQmlApplicationEngine()
+
+            view: QmlView = QmlView(engine)
+
             view.set_context_property("notesViewModel", model)
-            view.load(root / "view" / "qml" / "App.qml")
-            return qt_application.exec()
+            view.load(qml / "App.qml")
+
+            window: QWindow = engine.rootObjects()[0]
+
+            tray: SystemTray = SystemTray(window, model.flush_draft)
+            tray.start()
+
+            app.aboutToQuit.connect(tray.hide)
+
+            return app.exec()
 
 
 if __name__ == "__main__":

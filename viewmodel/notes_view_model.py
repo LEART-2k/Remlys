@@ -1,15 +1,19 @@
 import logging
+import os
 
 from datetime import datetime, timedelta
+from pathlib import Path
+from tempfile import TemporaryDirectory
 from typing import Any, Callable
+from uuid import UUID, uuid4
 
-from PySide6.QtCore import QObject, Property, QTimer, Signal, Slot
+from PySide6.QtCore import QObject, Property, QTimer, QUrl, Signal, Slot
 
 from application import Application
 from model.schedule import DATE_FORMAT, next_alarm, next_day
 from viewmodel.auto_save import AutoSave
 from viewmodel.draft_service import DraftService
-from viewmodel.entry_service import Entry, EntryService
+from viewmodel.entry_service import Entry, EntryService, remap
 
 
 class NotesViewModel(QObject):
@@ -21,6 +25,10 @@ class NotesViewModel(QObject):
         self._entries = EntryService(application)
         self._storage = application.organizer
         self._drafts = DraftService(application.drafts)
+        self._draft_storage = application.drafts
+        self._draft_temp = TemporaryDirectory(
+            prefix="RemlysDrafts-", ignore_cleanup_errors=True
+        )
         self._auto_save = AutoSave(self._drafts)
         self._auto_save.failed.connect(
             lambda error: self.alert.emit("Ошибка автосохранения", error)
@@ -36,6 +44,7 @@ class NotesViewModel(QObject):
         self._timer.stop()
         self._auto_save.flush()
         self._entries.close()
+        self._draft_temp.cleanup()
 
     @Property("QVariantList", notify=records_changed)
     def records(self) -> list[Entry]:
@@ -113,7 +122,7 @@ class NotesViewModel(QObject):
 
     @Slot("QVariantMap", result="QVariantMap")
     def save(self, entry: Entry) -> Entry:
-        return self._change(lambda: self._entries.save(entry))
+        return self._change(lambda: self._save_entry(entry))
 
     @Slot(str, "QVariantMap", result="QVariantMap")
     def patch(self, uid: str, fields: Entry) -> Entry:
@@ -156,7 +165,7 @@ class NotesViewModel(QObject):
                 return {}
 
             return {
-                "entry": draft.entry,
+                "entry": self._restore_files(draft.entry, draft.id),
                 "time": draft.updated_at.strftime("%d.%m.%Y %H:%M")
             }
 
@@ -180,3 +189,39 @@ class NotesViewModel(QObject):
         except Exception as error:
             self.alert.emit("Черновик", str(error))
             return False
+
+    def _restore_files(self, entry: Entry, draft_id: UUID) -> Entry:
+        urls: list[str] = entry.get("files", [])
+        mapping: dict[str, str] = {url: url for url in urls}
+
+        for url, data in self._draft_storage.files(draft_id):
+            if url not in urls:
+                continue
+
+            source: Path = Path.from_uri(url)
+            if source.is_relative_to(self._draft_temp.name) and source.is_file():
+                continue
+
+            name: str = source.name
+            if name in ("", ".", "..") or os.path.isreserved(name):
+                raise ValueError("Недопустимое имя вложения")
+
+            folder: Path = Path(self._draft_temp.name) / str(uuid4())
+            folder.mkdir()
+            path: Path = folder / name
+            path.write_bytes(data)
+            mapping[url] = QUrl.fromLocalFile(str(path)).toString()
+
+        entry["files"] = [mapping[url] for url in urls]
+        remap(entry, mapping)
+
+        return entry
+
+    def _save_entry(self, entry: Entry) -> str:
+        if entry.get("files"):
+            for draft in self._drafts.load():
+                if str(draft.entry_id or "") == entry["uid"]:
+                    self._restore_files(entry, draft.id)
+                    break
+
+        return self._entries.save(entry)

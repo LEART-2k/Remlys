@@ -1,6 +1,7 @@
 import json
 
 from datetime import datetime
+from pathlib import Path
 from typing import Iterator
 from uuid import UUID
 
@@ -25,12 +26,24 @@ class DraftsStorage:
                     updated_at TEXT NOT NULL
                 )
             """)
+            connection.execute("""
+                CREATE TABLE IF NOT EXISTS draft_files (
+                    draft_id TEXT NOT NULL REFERENCES drafts(id) ON DELETE CASCADE,
+                    url TEXT NOT NULL,
+                    data BLOB NOT NULL,
+                    PRIMARY KEY (draft_id, url)
+                )
+            """)
 
     def save(self, draft: proto.Draft) -> None:
         entry_id: UUID | None = draft.entry_id
 
+        entry = draft.entry
+        # Вложения исходной записи уже сохранены в attachments.
+        urls: set[str] = set(entry.get("files", [])) - set(entry.get("sourceFiles", []))
+
         payload: str = json.dumps(
-            draft.entry,
+            entry,
             ensure_ascii=False,
             allow_nan=False
         )
@@ -49,6 +62,41 @@ class DraftsStorage:
                 payload,
                 draft.updated_at.isoformat()
             ))
+
+            self._sync_files(draft.id, urls)
+
+    def _sync_files(self, draft_id: UUID, urls: set[str]) -> None:
+        key: str = str(draft_id)
+        connection = self._database.connection
+        rows = connection.execute(
+            "SELECT url FROM draft_files WHERE draft_id = ?", (key,)
+        )
+        saved: set[str] = {row["url"] for row in rows}
+
+        for url in urls - saved:
+            path: Path = Path.from_uri(url)
+            if len(path.drive) != 2 or not path.is_file():
+                raise FileNotFoundError(f"Вложение недоступно: {path.name}")
+
+            connection.execute(
+                "INSERT INTO draft_files (draft_id, url, data) VALUES (?, ?, ?)",
+                (key, url, path.read_bytes())
+            )
+
+        for url in saved - urls:
+            connection.execute(
+                "DELETE FROM draft_files WHERE draft_id = ? AND url = ?",
+                (key, url)
+            )
+
+    def files(self, draft_id: UUID) -> Iterator[tuple[str, bytes]]:
+        rows = self._database.connection.execute(
+            "SELECT url, data FROM draft_files WHERE draft_id = ?",
+            (str(draft_id),)
+        )
+
+        for row in rows:
+            yield row["url"], row["data"]
 
     def load(self) -> Iterator[proto.Draft]:
         rows = self._database.connection.execute("""
