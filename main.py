@@ -11,6 +11,7 @@ from application import Application
 from view.qml_view import QmlView
 from view.system_tray import SystemTray, make_icon
 from viewmodel.notes_view_model import NotesViewModel
+from viewmodel.notifications import NoticeScreens
 
 
 def main() -> int:
@@ -30,11 +31,14 @@ def main() -> int:
             view: QmlView = QmlView(engine)
 
             view.set_context_property("notesViewModel", model)
+            screens = NoticeScreens(app)
+            view.set_context_property("noticeScreens", screens)
             view.load(qml / "App.qml")
 
             window: QWindow = engine.rootObjects()[0]
 
             tray: SystemTray = SystemTray(window, model.flush_draft)
+            model.bind_tray(tray)
             tray.start()
 
             app.aboutToQuit.connect(tray.hide)
@@ -44,8 +48,3 @@ def main() -> int:
 
 if __name__ == "__main__":
     sys.exit(main())
-
-
-# print("hello world")
-# print("hello world")
-# print("burmalda")

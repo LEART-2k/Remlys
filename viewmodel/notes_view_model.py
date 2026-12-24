@@ -1,3 +1,4 @@
+import base64
 import logging
 import os
 
@@ -8,9 +9,12 @@ from typing import Any, Callable
 from uuid import UUID, uuid4
 
 from PySide6.QtCore import QObject, Property, QTimer, QUrl, Signal, Slot
+from PySide6.QtGui import QImageReader
+from PySide6.QtWidgets import QSystemTrayIcon
 
 from application import Application
-from model.schedule import DATE_FORMAT, next_alarm, next_day
+from viewmodel.notifications import WindowsNotices, allowed, alarm_time, describe
+from model.schedule import DATE_FORMAT, next_day
 from viewmodel.auto_save import AutoSave
 from viewmodel.draft_service import DraftService
 from viewmodel.entry_service import Entry, EntryService, remap
@@ -19,9 +23,17 @@ from viewmodel.entry_service import Entry, EntryService, remap
 class NotesViewModel(QObject):
     records_changed = Signal()
     alert = Signal(str, str)
+    reminder = Signal(str, str, str)
+    nativeFailed = Signal(str, str, str, bool)
+    dismissRequested = Signal(str)
 
     def __init__(self, application: Application) -> None:
         super().__init__()
+        self._app = application
+        self._windows = WindowsNotices(self)
+        self._tray: QSystemTrayIcon | None = None
+        self._windows.failed.connect(self._fallback)
+        self._deleted: list[Entry] = []
         self._entries = EntryService(application)
         self._storage = application.organizer
         self._drafts = DraftService(application.drafts)
@@ -35,6 +47,14 @@ class NotesViewModel(QObject):
         )
         self._records: list[Entry] = []
         self._alarms: dict[str, datetime] = {}
+        # Если программа вернулась в минуту системного показа, не повторять его.
+        queued = self._storage.preferences().get("notice.handoff", [])
+        now = datetime.now().timestamp()
+        for uid, stamp in queued:
+            if 0 <= now - stamp < 60:
+                self._storage.claim_alarm(uid, datetime.fromtimestamp(stamp))
+        if queued:
+            self._storage.set_preference("notice.handoff", [])
         self._reload()
         self._timer = QTimer(self)
         self._timer.timeout.connect(self.check_alarms)
@@ -43,6 +63,9 @@ class NotesViewModel(QObject):
     def close(self) -> None:
         self._timer.stop()
         self._auto_save.flush()
+        queued = self._windows.finish(self._records, self._storage.preferences())
+        if queued:
+            self._storage.set_preference("notice.handoff", queued)
         self._entries.close()
         self._draft_temp.cleanup()
 
@@ -52,7 +75,12 @@ class NotesViewModel(QObject):
 
     def _reload(self) -> None:
         self._entries.reload()
-        self._records = self._entries.records
+        rows = self._entries.records
+        self._records = [item for item in rows if not item.get("deletedAt")]
+        self._deleted = sorted(
+            (item for item in rows if item.get("deletedAt")),
+            key=lambda row: row["deletedAt"], reverse=True
+        )
         minute = datetime.now().replace(second=0, microsecond=0)
         self._today = minute.date()
         self._alarms = {}
@@ -62,7 +90,7 @@ class NotesViewModel(QObject):
                 day = next_day(first, self._today, record["repeatIndex"])
                 if day is not None:
                     record["nextDate"] = day.strftime(DATE_FORMAT)
-            moment = next_alarm(record, minute)
+            moment = alarm_time(record, minute)
             if moment is not None:
                 self._alarms[record["uid"]] = moment
         self.records_changed.emit()
@@ -93,13 +121,12 @@ class NotesViewModel(QObject):
                 continue
             try:
                 if self._storage.claim_alarm(uid, moment):
-                    label = "Событие" if record["kind"] == 1 else "Напоминание"
-                    start = "весь день" if record["allDay"] else record["begin"]
-                    self.alert.emit(label, record["title"] + " · " + start)
+                    if allowed(self._storage.preferences(), now):
+                        self.reminder.emit(uid, *describe(record, moment))
             except Exception:
                 logging.exception("Ошибка уведомления")
                 self.alert.emit("Ошибка", "Не удалось записать статус уведомления")
-            following = next_alarm(record, now + timedelta(seconds=1))
+            following = alarm_time(record, now + timedelta(seconds=1))
             if following is None:
                 del self._alarms[uid]
             else:
@@ -134,6 +161,8 @@ class NotesViewModel(QObject):
 
     @Slot(str, result="QVariantMap")
     def remove(self, uid: str) -> Entry:
+        if not any(row["uid"] == uid for row in self._deleted):
+            return {"error": "Сначала перемести запись в удалённые"}
         return self._change(lambda: self._entries.remove(uid))
 
     @Slot(result="QVariantMap")
@@ -156,7 +185,8 @@ class NotesViewModel(QObject):
         try:
             draft = next((
                 item for item in self._drafts.load()
-                if uid == "*" or str(item.entry_id or "") == uid
+                if (uid == "*" or str(item.entry_id or "") == uid)
+                and not any(str(item.entry_id) == row["uid"] for row in self._deleted)
             ), None)
 
             self._auto_save.begin(draft)
@@ -225,3 +255,84 @@ class NotesViewModel(QObject):
                     break
 
         return self._entries.save(entry)
+
+    @Property("QVariantList", notify=records_changed)
+    def deleted(self) -> list[Entry]:
+        return self._deleted
+
+    @Slot(str, result="QVariantMap")
+    def trash(self, uid: str) -> Entry:
+        result = self.patch(uid, {"deletedAt": int(datetime.now().timestamp() * 1000)})
+        if "error" not in result:
+            self.dismissRequested.emit(uid)
+        return result
+
+    @Slot(str, result="QVariantMap")
+    def restore(self, uid: str) -> Entry:
+        return self.patch(uid, {"deletedAt": None, "hiddenRecent": False,
+                                "recentAt": int(datetime.now().timestamp() * 1000)})
+
+    @Slot(int, result="QVariantMap")
+    def purge_expired(self, days: int) -> Entry:
+        if not 1 <= days <= 30:
+            return {"error": "Проверь срок хранения"}
+
+        def purge() -> None:
+            cutoff = (datetime.now().timestamp() - days * 86400) * 1000
+            with self._app.edit_notes():
+                for item in self._deleted:
+                    if item["deletedAt"] <= cutoff:
+                        self._entries.remove(item["uid"])
+                        self._entries.reload()
+
+        return self._change(purge)
+
+    @Slot(str, result="QVariantMap")
+    def photo(self, url: str) -> Entry:
+        try:
+            source = QUrl(url)
+            if not source.isLocalFile() or source.host():
+                raise ValueError("Выбери изображение на этом компьютере")
+            path = Path(source.toLocalFile())
+            kind = bytes(QImageReader.imageFormat(str(path))).decode("ascii").lower()
+            if kind not in {"png", "jpg", "jpeg", "gif", "webp", "bmp", "avif", "tiff", "heic"}:
+                raise ValueError("Не удалось прочитать изображение")
+            kind = "jpeg" if kind == "jpg" else kind
+            data = base64.b64encode(path.read_bytes()).decode("ascii")
+            return {"value": f"data:image/{kind};base64,{data}"}
+        except (OSError, ValueError) as error:
+            return {"error": str(error)}
+
+    @Slot(str, str, int)
+    def notice_action(self, uid: str, action: str, minutes: int) -> None:
+        row = next((r for r in self._records if r["uid"] == uid), None)
+        if not row or action not in ("done", "snooze"):
+            return
+        fields: Entry = {}
+        if action == "done":
+            fields = {"done": True}
+        elif minutes in (5, 10, 30, 60):
+            due = datetime.now().replace(second=0, microsecond=0) + timedelta(minutes=minutes)
+            if row["kind"] == 2 and not row["repeatIndex"]:
+                fields = {"date": due.strftime(DATE_FORMAT), "begin": due.strftime("%H:%M")}
+            else:
+                fields = {"snoozedUntil": due.isoformat()}
+        if fields:
+            result = self.patch(uid, fields)
+            if "error" in result:
+                self.alert.emit("Напоминание", result["error"])
+
+    @Slot(str, str, str, bool)
+    def native_notice(self, uid: str, heading: str, body: str, silent: bool) -> None:
+        self._windows.send(uid, heading, body, silent, self._storage.preferences())
+
+    def bind_tray(self, tray: QSystemTrayIcon) -> None:
+        self._tray = tray
+
+    @Slot(str, str, str, bool)
+    def _fallback(self, uid: str, heading: str, body: str, show: bool) -> None:
+        if show and self._tray and self._tray.isVisible() and self._tray.supportsMessages():
+            if self._storage.preferences().get("notice.sound", True):
+                self._tray.showMessage(heading, body, QSystemTrayIcon.MessageIcon.Information, 6000)
+                show = False
+        self.nativeFailed.emit(uid, heading, body, show)

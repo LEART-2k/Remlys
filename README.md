@@ -1,41 +1,64 @@
-<h1 align="center">Remlys</h1><p align="center">
-  <strong>Заметки · Расписание · Напоминания</strong><br>
-  <sub>Notes · Schedule · Reminders</sub>
-</p><p align="center">
-  <img src="https://img.shields.io/badge/Windows-2563EB?style=flat-square" alt="Windows">
-  <img src="https://img.shields.io/badge/Python-3776AB?style=flat-square&logo=python&logoColor=white" alt="Python">
-  <img src="https://img.shields.io/badge/PySide6-17563F?style=flat-square&logo=qt&logoColor=white" alt="PySide6">
-  <img src="https://img.shields.io/badge/Qt%20Quick-QML-27875D?style=flat-square" alt="Qt Quick · QML">
-  <img src="https://img.shields.io/badge/SQLite-164B69?style=flat-square&logo=sqlite&logoColor=white" alt="SQLite">
-</p><p align="center">
-  <img src="https://img.shields.io/badge/В%20разработке-In%20development-F4BB54?style=for-the-badge&labelColor=292D36" alt="В разработке · In development">
-  <a href="./LICENSE"><img src="https://img.shields.io/badge/License-Custom-7564C6?style=for-the-badge&labelColor=292D36" alt="Собственная лицензия · Custom license"></a>
-</p><details>
-<summary><strong>🇷🇺 Русский</strong>　·　Открыть описание</summary>О проекте
-Remlys — персональный органайзер для Windows. В одном окне можно будет записать идею, запланировать встречу и поставить напоминание за полчаса до неё.
+<div align="center">
 
-Мы разрабатываем Remlys для работы без интернета и регистрации. Заметки, события и напоминания будут храниться на вашем компьютере в одном файле SQLite.
-Что мы разрабатываем
-Раздел	Возможности
-Заметки	Создание, просмотр, редактирование и удаление записей. Поиск по заголовку и тексту.
-Расписание	События с датой и временем. Выбор дня и просмотр планов в хронологическом порядке.
-Напоминания	Отдельные уведомления и напоминания о событиях. Они будут срабатывать, пока приложение открыто.
-Лицензия
-У Remlys собственная лицензия. Условия использования, изменения и распространения проекта приведены в файле LICENSE.
+<sub>✦　 B B B W　 S T U D I O 　✦</sub>
 
-Сообщить об ошибке или предложить идею →
-</details><details>
-<summary><strong>🇬🇧 English</strong>　·　View project overview</summary>About Remlys
-Remlys is a personal organizer for Windows. You'll be able to jot down an idea, schedule a meeting, and set a reminder for half an hour before it starts, all in one window.
+<h1>Remlys</h1>
 
-We're building Remlys to work offline without an account. Your notes, events, and reminders will stay on your computer in a single SQLite file.
-What we're building
-Section	Features
-Notes	Create, read, edit, and delete notes. Search by title or content.
-Schedule	Give each event a date and time. Pick a day to see your plans in chronological order.
-Reminders	Set standalone reminders or link them to events. Notifications will appear while the app is open.
-License
-Remlys uses a custom license. See LICENSE for the terms governing use, modification, and distribution.
+<p>Заметки　·　Расписание　·　Напоминания<br>
+Notes　·　Schedule　·　Reminders</p>
 
-Report a bug or suggest an idea →
-</details>
+<h1>🚧　В РАЗРАБОТКЕ　🚧<br>IN DEVELOPMENT</h1>
+
+<p>Мы готовим первую бета-версию для Windows.<br>
+We’re preparing our first beta for Windows.</p>
+
+[Русский](#русский)　·　[English](#english)
+
+</div>
+
+---
+
+## Русский
+
+**Remlys** — персональный органайзер для Windows от **BBBW Studio**. Здесь можно записать идею, спланировать неделю и вовремя вспомнить о важном. Всё работает без интернета и регистрации, а твои данные остаются на твоём компьютере.
+
+Допустим, в пятницу у тебя презентация. Собери тезисы и картинки в заметке, добавь выступление в расписание и поставь напоминание за 15 минут до начала. Когда придёт время, карточка Remlys появится поверх других окон.
+
+### Что уже умеет Remlys
+
+| Раздел | Возможности |
+| :--- | :--- |
+| 📝 **Заметки** | Выделяй главное в тексте, прикрепляй фотографии и файлы, закрепляй любимые записи. Черновики сохраняются автоматически. |
+| 📅 **Расписание** | Смотри планы по дням, указывай время и место встречи, настраивай повторяющиеся события. |
+| 🔔 **Напоминания** | Создавай отдельные напоминания или связывай их с событиями. Если сейчас неудобно, отложи уведомление на несколько минут. |
+| 🎨 **Оформление** | Выбирай стиль, размер и расположение карточек. Для зимнего настроения есть новогодняя тема. |
+
+В автоматическом режиме ты видишь карточки Remlys, пока приложение открыто или свёрнуто в трей. При полном выходе через меню в трее Remlys передаёт ближайшие напоминания Windows.
+
+---
+
+## English
+
+**Remlys** is a personal organizer for Windows by **BBBW Studio**. Capture ideas, plan your week, and get a reminder when it matters. Remlys works offline, requires no account, and keeps your data on your computer.
+
+Say you’re giving a presentation on Friday. Collect your talking points and images in a note, add the presentation to your schedule, and set a reminder for 15 minutes before it starts. When it’s time, a Remlys notification will appear above your other windows.
+
+### What you can do today
+
+| Feature | What it does |
+| :--- | :--- |
+| 📝 **Notes** | Format text, attach photos and files, and pin your favorite notes. Drafts save automatically. |
+| 📅 **Schedule** | Browse your plans by day, add meeting times and locations, and set up recurring events. |
+| 🔔 **Reminders** | Create standalone reminders or link them to events. If you’re busy, snooze a reminder for a few minutes. |
+| 🎨 **Appearance** | Choose the style, size, and position of your notifications. Try the New Year theme for a festive touch. |
+
+In automatic mode, Remlys shows its own notifications while the app is open or minimized to the system tray. When you exit through the tray menu, Remlys schedules upcoming reminders with Windows.
+
+---
+
+<div align="center">
+
+**BBBW Studio**  
+<sub>Bug Big Bad Wolf　·　© 2026 LEART-2k</sub>
+
+</div>

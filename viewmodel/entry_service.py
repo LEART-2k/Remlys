@@ -17,7 +17,7 @@ Entry = dict[str, Any]
 DETAILS = (
     "kind", "important", "hiddenRecent", "done", "date", "begin", "finish",
     "allDay", "repeatIndex", "location", "alarmIndex", "recentAt", "parentUid",
-    "drawing", "positions", "sizes"
+    "drawing", "positions", "sizes", "loosePhotos", "deletedAt", "snoozedUntil"
 )
 TIMING = ("kind", "date", "begin", "allDay", "repeatIndex", "alarmIndex")
 
@@ -90,8 +90,9 @@ class EntryService:
         # Не отправляем большие рисунки и HTML во все списки.
         return [
             {key: value for key, value in row.items()
-             if key not in ("html", "drawing", "sizes", "positions")}
-            | {"hasDrawing": bool(row.get("drawing"))}
+             if key not in ("html", "drawing", "sizes", "positions", "loosePhotos")}
+            | {"hasDrawing": bool(row.get("drawing")),
+               "hasPhotos": bool(row.get("loosePhotos")) or "<img " in row["html"]}
             for row in self._entries.values()
         ]
 
@@ -139,6 +140,10 @@ class EntryService:
         previous = self._entries.get(uid, {})
         changed = any(previous.get(key) != row.get(key) for key in TIMING)
         payload = {key: row[key] for key in DETAILS if key in row}
+        if changed or row.get("done"):
+            payload.pop("snoozedUntil", None)
+        elif previous.get("snoozedUntil") and "snoozedUntil" not in row:
+            payload["snoozedUntil"] = previous["snoozedUntil"]
         self._storage.write(uid, payload, changed)
 
     def _move_reminders(self, uid: str, row: Entry) -> None:

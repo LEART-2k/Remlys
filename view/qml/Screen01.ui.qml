@@ -33,17 +33,21 @@ Rectangle {
         color: appTheme.surface
         RemlysPanel {
             id: sidebar
+            searching: globalSearch.visible
+            readerOrigin: editorOverlay.previousPage
+            x: Prefs.liquid ? 12 : 0
+            y: x
             RecentPanel {
                 id: recentPanel
                 searchActive: globalSearch.visible
                 editor: editorOverlay
                 family: appTheme.body
                 compact: sidebar.compact
-                y: 232 + sidebar.offset
+                y: 232 + sidebar.offset + sidebar.homeSpace
                 width: parent.width
-                height: Math.max(0, parent.height - y - 64)
+                height: Math.max(0, parent.height - y - 112)
             }
-            height: parent.height
+            height: parent.height - 2*y
             fontName: appTheme.body
         }
         Item {
@@ -74,6 +78,16 @@ Rectangle {
                 font.weight: Font.Bold
                 color: appTheme.ink
             }
+            NoteView {
+                anchors.fill: parent
+                editor: editorOverlay
+                visible: sidebar.currentIndex === 6
+            }
+            DeletedPage {
+                anchors.fill: parent
+                visible: sidebar.currentIndex === 5
+                editor: editorOverlay
+            }
             SettingsPage {
                 id: preferences
                 anchors.fill: parent
@@ -86,14 +100,14 @@ Rectangle {
                 id: notesPage
                 anchors.fill: parent
                 visible: sidebar.currentIndex === 0
-                Rectangle {
+                Glass {
                     id: searchContainer
                     x: 40
                     y: 106
                     width: parent.width - 80
                     height: 46
-                    radius: 10
-                    color: appTheme.panel
+                    radius: Prefs.liquid?23:10
+                    color: Prefs.liquid?Prefs.glass:appTheme.panel
                     border.color: searchField.activeFocus ? "#bbbbbb" : appTheme.outline
                     Image {
                         x: 16
