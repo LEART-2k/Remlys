@@ -2,7 +2,7 @@ import QtQuick
 import QtQuick.Controls.impl as Impl
 import "../styles"
 
-Glass {
+Glass { festive:true;
     id:sample
     required property int section
     required property var editor

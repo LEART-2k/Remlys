@@ -11,7 +11,7 @@ Button {
     hoverEnabled:true
     contentItem:Text {
         text:btn.text; font:btn.font
-        color:btn.enabled?(btn.hovered||btn.down?"#242432":btn.ink):"#858591"
+        color:btn.enabled?btn.ink:Prefs.muted
         horizontalAlignment:Text.AlignHCenter
         verticalAlignment:Text.AlignVCenter
     }

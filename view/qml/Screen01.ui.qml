@@ -60,11 +60,11 @@ Rectangle {
             objectName: "contentArea"
             // Lay out pages once per toggle. Only the visual transform follows the rail.
             x: sidebar.x + sidebar.width
-            width: parent.width - sidebar.x - sidebar.layoutWidth
+            width: parent.width - sidebar.x - (sidebar.normalCompact ? 68 : 240)
             transform: Scale {
                 xScale: (mainPage.width - contentArea.x) / Math.max(1,contentArea.width)
             }
-            layer.enabled: sidebar.moving
+            layer.enabled: sidebar.moving && sidebar.currentIndex !== 3
             layer.smooth: true
             anchors.top: parent.top
             anchors.bottom: parent.bottom
@@ -99,20 +99,13 @@ Rectangle {
                 visible: sidebar.currentIndex === 5
                 editor: editorOverlay
             }
-            SettingsPage {
-                id: preferences
-                anchors.fill: parent
-                selected: sidebar.currentIndex === 3
-                visible: sidebar.currentIndex === 3
-                search: globalSearch
-                editor: editorOverlay
-            }
             Item {
                 id: notesPage
                 anchors.fill: parent
                 visible: sidebar.currentIndex === 0
                 Glass {
                     id: searchContainer
+                    festive:true
                     x: 40
                     y: 106
                     width: parent.width - 80
@@ -193,6 +186,20 @@ Rectangle {
                 family: appTheme.body
             }
         }
+        // Settings has its own rail width. Keep the hidden calendar and notes at their normal size.
+        SettingsPage {
+            id: preferences
+            selected: sidebar.currentIndex === 3
+            visible: selected
+            x: sidebar.x + sidebar.width
+            width: parent.width - sidebar.x - (sidebar.expandedInSettings ? 240 : 68)
+            height: parent.height
+            transform: Scale {
+                xScale: (mainPage.width - preferences.x) / Math.max(1,preferences.width)
+            }
+            search: globalSearch
+            editor: editorOverlay
+        }
     }
     FrozenBackdrop {
         id: frozenPage
@@ -213,6 +220,12 @@ Rectangle {
         heading: appTheme.title
     }
 
+    WelcomeTour {
+        rail:sidebar
+        home:homePage
+        searchTarget:recentPanel
+        editor:editorOverlay
+    }
     GlobalSearch {
         id: globalSearch
         page: mainPage

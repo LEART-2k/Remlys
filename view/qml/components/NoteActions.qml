@@ -30,6 +30,8 @@ Row {
                 Glass {
                     anchors.fill:parent
                     visible:!act.longLabel
+                    festive:act.modelData==="edit" || act.modelData==="star" || act.modelData==="export"
+                    trimVariant:act.modelData==="star"?1:0
                     radius:Prefs.liquid?16:10
                     color:act.marked?Prefs.soft:Prefs.card;hot:act.hovered&&!act.marked;pushed:act.down
                     border.color:act.visualFocus?Prefs.focus:Prefs.line

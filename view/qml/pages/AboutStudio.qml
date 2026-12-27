@@ -28,10 +28,10 @@ Column {
         required property string targetUrl
         font.family:Prefs.body;font.pixelSize:Prefs.px(14)
         height:40;horizontalPadding:14;palette.buttonText:Prefs.ink
-        background:Glass {hot:link.hovered;pushed:link.down;ring:link.visualFocus;radius:15;border.color:Prefs.line}
+        background:Glass { festive:true;hot:link.hovered;pushed:link.down;ring:link.visualFocus;radius:15;border.color:Prefs.line}
         onClicked:Qt.openUrlExternally(targetUrl)
     }
-    Glass {
+    Glass { festive:true;
         width:parent.width;height:hero.height+36;radius:20;border.color:Prefs.line
         Column {
             id:hero;x:20;y:18;width:parent.width-40;spacing:9
@@ -45,6 +45,16 @@ Column {
             Ink {width:parent.width;text:"Заметки, расписание и напоминания в одном окне. Проект BBBW Studio для Windows.";color:Prefs.muted}
             Flow {
                 width:parent.width;spacing:10;topPadding:6
+                Button {
+                    id:replay
+                    objectName:"replayTour"
+                    text:"Повторить обучение"
+                    height:40;horizontalPadding:14
+                    font.family:Prefs.body;font.pixelSize:Prefs.px(14)
+                    palette.buttonText:Prefs.ink
+                    background:Glass { festive:true;tint:Prefs.soft;radius:15;hot:replay.hovered;pushed:replay.down;ring:replay.visualFocus;border.color:Prefs.line}
+                    onClicked:Prefs.replayTour()
+                }
                 LinkButton {text:"BBBW Studio  ↗";targetUrl:about.site;objectName:"studioLink"}
                 LinkButton {text:"GitHub  ↗";targetUrl:"https://github.com/LEART-2k/Remlys"}
             }
@@ -62,7 +72,7 @@ Column {
                 objectName:"author_"+modelData[1]
                 width:about.width<540?about.width:(about.width-12)/2;height:76
                 Accessible.name:modelData[0]+" · GitHub"
-                background:Glass {radius:17;border.color:Prefs.line;hot:person.hovered;pushed:person.down;ring:person.visualFocus}
+                background:Glass { festive:true;radius:17;border.color:Prefs.line;hot:person.hovered;pushed:person.down;ring:person.visualFocus}
                 onClicked:Qt.openUrlExternally("https://github.com/"+modelData[1])
                 Rectangle {
                     x:15;width:40;height:40;radius:20;anchors.verticalCenter:parent.verticalCenter
@@ -79,7 +89,7 @@ Column {
         }
     }
     Heading {text:"Частые вопросы · FAQ"}
-    Glass {
+    Glass { festive:true;
         width:parent.width;height:questionsList.height+12;border.color:Prefs.line
         Column {
             id:questionsList;y:6;width:parent.width

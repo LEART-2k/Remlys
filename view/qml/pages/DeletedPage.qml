@@ -24,7 +24,7 @@ Item {
             }
             Glass {
                 anchors.fill:parent;visible:!control.danger
-                radius:9;color:Prefs.panel;hot:control.hovered;pushed:control.down
+                festive:true;radius:Prefs.liquid?height/2:9;tint:Prefs.liquid?Prefs.glass:Prefs.panel;hot:control.hovered;pushed:control.down
                 border.color:control.visualFocus?Prefs.focus:Prefs.line
             }
         }
@@ -48,13 +48,23 @@ Item {
     ListView {
         id:list;x:page.pad;y:hint.y+hint.height+24
         width:parent.width-2*x;height:Math.max(0,parent.height-y-16)
-        model:page.rows;clip:true;spacing:9
+        model:page.rows;clip:true;spacing:Prefs.liquid?14:9
+        topMargin:Prefs.liquid?10:0
+        bottomMargin:topMargin
         ScrollBar.vertical:ScrollBar {}
-        delegate:Rectangle {
+        delegate:Glass {
             id:row
+            required property int index
             required property var modelData
-            width:list.width-10; height:width<680?125:84
-            radius:14;color:Prefs.card;border.color:Prefs.line
+            objectName:"deletedCard_"+modelData.uid
+            x:Prefs.liquid?10:0
+            width:list.width-x-10; height:width<680?125:84
+            radius:Prefs.liquid?22:14
+            tint:Prefs.liquid?Prefs.glass:Prefs.card
+            border.color:Prefs.line
+            festive:true
+            trimVariant:index
+            sheen:.82
             Column {
                 x:16;y:16;spacing:6;width:row.width<680?row.width-32:buttons.x-28
                 Text {text:row.modelData.title;textFormat:Text.PlainText;width:parent.width;elide:Text.ElideRight;font.family:Prefs.body;font.weight:Font.DemiBold;font.pixelSize:Prefs.px(16);color:Prefs.ink}

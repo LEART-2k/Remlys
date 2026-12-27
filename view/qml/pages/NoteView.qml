@@ -16,7 +16,7 @@ Item {
         body.text=note.html?photos.prepare(note.html):(note.plain||"")
         photos.reset(note.loosePhotos)
         scroll.contentY=0
-        sketch.requestPaint()
+        sketch.restore(note.drawing,note.positions?.sketch)
     }
     onNoteChanged:Qt.callLater(reload)
     onVisibleChanged:if(visible)Qt.callLater(reload);else body.deselect()
@@ -65,7 +65,8 @@ radius:10;color:Prefs.card;hot:go.hovered;pushed:go.down;border.color:Prefs.line
             }
             Item {
                 id:paper;width:parent.width
-                height:Math.max(body.height,photos.photoBottom)
+                height:Math.max(body.height,photos.photoBottom,sketch.sketchEnd)
+                SketchPad {id:sketch;photos:photos;readOnly:true}
                 TextEdit {
                     id:body;objectName:"readerBody"
                     z:1;width:parent.width;readOnly:true;selectByMouse:true
@@ -75,25 +76,6 @@ radius:10;color:Prefs.card;hot:go.hovered;pushed:go.down;border.color:Prefs.line
                 }
                 PhotoLayer {
                     id:photos;field:body;viewport:scroll;readOnly:true;playing:page.visible
-                }
-            }
-            Canvas {
-                id:sketch;visible:!!page.note.drawing?.strokes?.length
-                width:Math.min(parent.width,page.note.drawing?.width||340)
-                height:width*0.55
-                onWidthChanged:requestPaint()
-                onVisibleChanged:if(visible)requestPaint()
-                onPaint:{
-                    const c=getContext("2d")
-                    c.fillStyle="#faf9fe";c.fillRect(0,0,width,height)
-                    c.lineCap="round";c.lineJoin="round";c.lineWidth=width/150
-                    for(let s of (page.note.drawing?.strokes||[])){
-                        let a=s.points
-                        c.strokeStyle=s.color;c.beginPath();c.moveTo(a[0]*width,a[1]*height)
-                        c.lineTo(a[0]*width+0.01,a[1]*height)
-                        for(let i=2;i<a.length;i+=2)c.lineTo(a[i]*width,a[i+1]*height)
-                        c.stroke()
-                    }
                 }
             }
             Repeater {

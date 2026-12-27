@@ -57,6 +57,7 @@ Item {
             ["Выделять выходные","highlightWeekends"],
             ["Вид расписания при запуске","scheduleView",["День","Неделя","Месяц","Год"]],
             ["Календарь напоминаний","reminderView",["День","Неделя","Месяц","Год"]],
+            ["Напоминание о новом событии","alarm",["Без напоминания","В момент начала","За 5 минут","За 15 минут","За 30 минут","За час","За день"]],
             ["Длительность события","durationIndex",["15 минут","30 минут","1 час","1 ч 30 мин","2 часа"]],
             ["Шаг перемещения событий","snapIndex",["1 минута","5 минут","10 минут","15 минут","30 минут"]]
         ],
@@ -80,7 +81,7 @@ Item {
     readonly property var hints:[
         "Стартовая страница и состояние панели применятся при следующем запуске.",
         "",
-        "Выбранное время подставляется в редактор. Системные уведомления пока не подключены.",
+        "Для напоминаний после выхода выбери автоматический режим и разреши уведомления в Windows.",
         "",
         "Начальный вид календаря применяется после перезапуска.",
         "",
@@ -99,7 +100,7 @@ Item {
         font.family:Prefs.body;font.pixelSize:Prefs.px(14)
         height:38;leftPadding:16;rightPadding:16
         palette.buttonText:Prefs.ink
-        background:Glass {radius:15;color:Prefs.card;hot:a.hovered;pushed:a.down;border.color:a.visualFocus?Prefs.focus:Prefs.line}
+        background:Glass { festive:true;radius:15;color:Prefs.card;hot:a.hovered;pushed:a.down;border.color:a.visualFocus?Prefs.focus:Prefs.line}
     }
     SettingsNavigation {
         id:navigation;x:12;y:14;height:parent.height-28
@@ -155,7 +156,7 @@ Item {
                             }
                         }
                     }
-                    Glass {
+                    Glass { festive:true;
                         id:glassSetting
                         width:parent.width
                         height:Prefs.liquid?127:74
@@ -208,8 +209,10 @@ Item {
                 }
                 Repeater {
                     model:sub.active===7?[]:page.sections[sub.active]
-                    Glass {
+                    Glass { festive:true;
                         id:setting
+                        required property int index
+                        trimVariant:index
                         required property var modelData
                         property string key:modelData[1]
                         property bool colors:key==="accent"||key==="entryColor"
@@ -259,7 +262,7 @@ Item {
                     readonly property bool chosen:Prefs.data.startPage===index
                     Accessible.name:modelData;Accessible.selected:chosen
                     onClicked:Prefs.data.startPage=index
-                    background:Glass {
+                    background:Glass { festive:true;
                         radius:15;tint:option.chosen?Prefs.soft:Prefs.panel;hot:option.hovered&&!option.chosen;pushed:option.down
                         raised:option.chosen;border.color:option.chosen||option.visualFocus?Prefs.focus:Prefs.line
                     }
@@ -279,7 +282,7 @@ Item {
             spacing:7
             Repeater {
                 model:spec[2].split(" + ")
-                Glass {
+                Glass { festive:true;
                     width:cap.implicitWidth+24;height:35;radius:10;color:Prefs.panel;border.color:Prefs.line
                     Text {id:cap;anchors.centerIn:parent;text:modelData;color:Prefs.ink;font.family:Prefs.body;font.pixelSize:Prefs.px(14);font.weight:Font.DemiBold}
                 }

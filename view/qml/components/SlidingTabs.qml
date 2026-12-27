@@ -23,6 +23,7 @@ Item {
     readonly property Item target: buttons.count>current ? buttons.itemAt(current) : null
     Glass {
         id:selection
+        festive:true
         objectName:tabs.prefix+"Highlight"
         x:tabs.target?tabs.target.x:0
         width:tabs.target?tabs.target.width:0

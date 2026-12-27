@@ -4,7 +4,7 @@ import QtQuick.Controls.impl as Impl
 import "../components"
 import "../styles"
 
-Glass {
+Glass { festive:true;
     id:nav
     required property var categories
     required property int current
@@ -23,7 +23,7 @@ Glass {
         clip:true;contentWidth:width;contentHeight:8*step+16
         readonly property real step:Math.max(46,Math.min(60,(height-16)/8))
         boundsBehavior:Flickable.StopAtBounds;ScrollIndicator.vertical:ScrollIndicator{}
-        Glass {
+        Glass { festive:true;
             x:9;width:view.width-18
             property real dest:11+nav.current*view.step
             property real lead:dest

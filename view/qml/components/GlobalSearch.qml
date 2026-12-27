@@ -60,7 +60,7 @@ Popup {
     Connections {target:finder.sidebar;function onSearchRequested(){finder.launch()}}
     Shortcut {
         sequence:Prefs.searchKey
-        enabled:finder.editor && !finder.editor.visible
+        enabled:!Prefs.tourVisible && finder.editor && !finder.editor.visible
         onActivated: if(finder.visible){input.forceActiveFocus();input.selectAll()}else finder.launch()
     }
     parent:Overlay.overlay
@@ -84,7 +84,7 @@ Popup {
         }
         Rectangle {anchors.fill:parent;color:"#4731313a"}
     }
-    background:Glass { 
+    background:Glass { festive:true; 
 
         color:Prefs.card;radius:22
         Repeater {
@@ -104,7 +104,7 @@ Popup {
             width:parent.width;height:50;leftPadding:48;rightPadding:88
             font.family:finder.family;font.pixelSize: Prefs.px(17);color:Prefs.ink
             placeholderText:"Поиск по всем разделам"
-            background:Glass {
+            background:Glass { festive:true;
                 radius:Prefs.liquid?24:12
                 tint:Prefs.liquid?Prefs.glass:Prefs.panel
                 border.color:input.activeFocus?Prefs.focus:Prefs.line
@@ -205,8 +205,8 @@ Popup {
                 anchors.horizontalCenter:parent.horizontalCenter
                 width:results.width-(Prefs.liquid?20:0);height:78;hoverEnabled:true
                 onClicked:finder.choose(modelData)
-                background:Glass {
-                    radius:Prefs.liquid?19:12
+                background:Glass { festive:true;
+                    trimVariant:entry.index;radius:Prefs.liquid?19:12
                     hot:entry.hovered
                     tint:entry.visualFocus?Prefs.soft:Prefs.liquid?Prefs.glass:entry.ListView.isCurrentItem?Prefs.panel:Prefs.card
                     border.color:Prefs.liquid && entry.ListView.isCurrentItem?Prefs.focus:"transparent"

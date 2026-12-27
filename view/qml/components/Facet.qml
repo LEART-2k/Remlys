@@ -4,6 +4,12 @@ import "../styles"
 Item {
     id: face
     required property Item button
+    Loader {
+        active:face.visible && face.action && Prefs.liquid && Prefs.winter && Prefs.data.festiveTrim
+        enabled:false;z:4
+        anchors.fill:parent
+        sourceComponent:WinterTrim {corner:face.corner}
+    }
     property bool action: false
     property bool selected: false
     property bool glass: true

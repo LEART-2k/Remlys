@@ -18,7 +18,6 @@ Item {
     readonly property var modes:["Windows","Remlys","Комбинированный","Автоматический"]
     readonly property var skins:["Remlys","Liquid Glass","Минимализм","Новогодняя"]
     property int tab:0
-    // Set inTray from the host when it hides the main window.
     readonly property bool inTray: !!Window.window && !Window.window.visible
     readonly property int stateIndex:inTray ? 2 : Window.window && Window.window.visibility===Window.Minimized ? 1 : 0
     signal desktopAction(string notificationId,string action,int minutes)
@@ -111,7 +110,7 @@ Item {
         height:40;horizontalPadding:14;font.family:Prefs.body;font.pixelSize:Prefs.px(14)
         palette.buttonText:Prefs.ink
         opacity:enabled?1:.45
-        background:Glass {
+        background:Glass { festive:true;
             radius:18;hot:act.hovered;pushed:act.down
             tint:act.main?Prefs.soft:Prefs.card
             border.color:act.visualFocus?Prefs.focus:Prefs.line
@@ -120,7 +119,7 @@ Item {
     component Section: Column {
         width:parent.width;spacing:12;opacity:enabled?1:.47
     }
-    component Line: Glass {
+    component Line: Glass { festive:true;
         property string label
         property string field
         property real reserved:84
@@ -180,7 +179,7 @@ Item {
                 width:(grid.width-12)/2;height:grid.themes?142:102
                 Accessible.name:modelData;Accessible.selected:chosen
                 onClicked:if(grid.themes)cfg.skin=index;else cfg.mode=index
-                background:Glass {
+                background:Glass { festive:true;
                     radius:19;hot:tile.hovered&&!tile.chosen;pushed:tile.down
                     tint:tile.chosen?Prefs.soft:Prefs.glass
                     border.color:tile.chosen||tile.visualFocus?Prefs.focus:Prefs.line
@@ -251,7 +250,7 @@ Item {
                     enabled:cfg.activeNotices
                     Title {text:"Режим уведомлений"}
                     Cards {}
-                    Glass {
+                    Glass { festive:true;
                         width:parent.width;clip:true;radius:16;sheen:.57;border.color:Prefs.line
                         visible:height>0
                         height:cfg.mode===3?autoInfo.implicitHeight+30:0
@@ -312,7 +311,7 @@ Item {
                             TextField {
                                 width:92;height:38;inputMask:"99:99";color:Prefs.ink;horizontalAlignment:Text.AlignHCenter
                                 text:cfg[modelData];font.pixelSize:16
-                                background:Glass {radius:12;color:Prefs.card;border.color:Prefs.line}
+                                background:Glass { festive:true;radius:12;color:Prefs.card;border.color:Prefs.line}
                                 onEditingFinished:if(/^([01][0-9]|2[0-3]):[0-5][0-9]$/.test(text))cfg[modelData]=text;else text=cfg[modelData]
                             }
                         }

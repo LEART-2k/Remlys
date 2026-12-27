@@ -2,6 +2,31 @@ import QtQuick
 
 Rectangle {
     id: face
+    property bool festive:false
+    property bool keepTrimLoaded:false
+    property int trimVariant:0
+    property bool trimAllowed:true
+    Loader {
+        active:face.festive && (face.visible || face.keepTrimLoaded) && Prefs.liquid && Prefs.winter && Prefs.data.festiveTrim && face.trimAllowed
+        enabled:false;z:3
+        anchors.fill:parent
+        // Reuse the same rounded edges across cards and during rail resizing.
+        readonly property int arcSize:face.radius
+        sourceComponent:face.width>=2*arcSize+2 && face.height>=2*arcSize+2
+                        && face.radius===arcSize && [15,18,22,26].includes(arcSize) ? tiled : drawn
+        Component {
+            id:tiled
+            BorderImage {
+                objectName:"winterTrim"
+                readonly property int inset:face.radius
+                source:"../assets/ice/"+(Prefs.dark?"d":"l")+inset+".png"
+                border {left:inset;right:inset;top:inset;bottom:inset}
+                horizontalTileMode:BorderImage.Round
+                verticalTileMode:BorderImage.Round
+            }
+        }
+        Component {id:drawn;WinterTrim {corner:face.radius;variant:face.trimVariant}}
+    }
     property bool hot: false
     property bool pushed: false
     property bool ring: false

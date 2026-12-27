@@ -19,6 +19,11 @@ Item {
         })
     }
     property var loose: []
+    property var marker:null
+    property real sketchBottom:0
+    function cleanHtml(){
+        return field.text.replace(/<img [^>]*alt="remlys:sketch"[^>]*>/g,"")
+    }
     property var pictures: []
     property int chosen: -1
     property real photoBottom: 0
@@ -63,6 +68,8 @@ Item {
                 list.push(p)
             }
         }
+        marker=list.find(p=>p.url==="remlys:sketch")||null
+        list=list.filter(p=>p.url!=="remlys:sketch")
         loose.forEach((v,j)=>list.push(Object.assign({},v,{idx:j,x:Math.min(v.x,Math.max(0,width-v.w))})))
         for(let p of list) end=Math.max(end,p.y+p.h+(p.side==="free"?52:0))
         photoBottom=end
@@ -99,7 +106,7 @@ Item {
             const w=Math.min(224,Math.floor(width))
             const h=Math.max(1,Math.round((w-12)*ratio))
             refresh()
-            const y=Math.max(field.height,photoBottom)+12
+            const y=Math.max(field.height,photoBottom,sketchBottom)+12
             loose=loose.concat([{url:url,w:w,h:h,side:"free",x:12,y:y}])
             refresh()
             chosen=pictures.length-1

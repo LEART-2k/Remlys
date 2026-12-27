@@ -1,8 +1,12 @@
 import QtQuick
+import "../styles"
+import "Festive.js" as Festive
 
 Canvas {
     id:sky
     property int styleIndex:0
+    property bool darkMode:Prefs.dark
+    onDarkModeChanged:requestPaint()
     onStyleIndexChanged:requestPaint()
     onWidthChanged:requestPaint()
     onHeightChanged:requestPaint()
@@ -10,6 +14,11 @@ Canvas {
     onPaint:{
         if(width<1 || height<1) return
         const c=getContext("2d"), w=width,h=height
+        c.reset()
+        if(styleIndex>=3){
+            Festive.draw(c,w,h,styleIndex,darkMode)
+            return
+        }
         const night=styleIndex===2, warm=styleIndex===1
         const p=[["#a3d8fb","#e7f6ff","#a3c8ed","#7aa6cb","#4178a3","#f6fcff"],
                  ["#ffceb4","#ffeed6","#d7aaa2","#ab8885","#21625b","#fff9ee"],

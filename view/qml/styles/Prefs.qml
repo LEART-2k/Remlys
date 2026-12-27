@@ -4,13 +4,20 @@ import QtCore
 
 QtObject {
     id: prefs
+    signal replayTour()
+    property bool tourVisible:false
+    property int previewWinter:-1
+    property int previewGlass:-1
     readonly property string releaseLabel: "Remlys 1.0 Beta"
     readonly property QtObject data: QtObject {
         id: values
+        property bool welcomeSeen:false
         property bool winterEnabled:false
         property bool winterAuto:false
         property int winterStyle:0
         property bool snow:true
+        property bool noteFrost:true
+        property bool festiveTrim:true
         property bool garland:true
         property bool countdown:true
         property int snowAmount:34
@@ -53,14 +60,17 @@ QtObject {
         }
         Component.onCompleted: {
             const saved = notesViewModel.preferences()
-            for (const key of ['winterEnabled', 'winterAuto', 'winterStyle', 'snow', 'garland', 'countdown', 'snowAmount', 'snowSpeed', 'appearance', 'glassDark', 'glassEnabled', 'transparency', 'extraPalette', 'extraAccent', 'accent', 'typeface', 'scalePercent', 'blur', 'animations', 'greeting', 'mascot', 'startPage', 'compact', 'showHome', 'readNotes', 'trashDays', 'confirmDelete', 'ruled', 'textSize', 'wordCount', 'entryColor', 'sortMode', 'alarm', 'highlightWeekends', 'scheduleView', 'reminderView', 'durationIndex', 'snapIndex', 'keepHistory', 'searchKey'])
+            for (const key of ['welcomeSeen', 'winterEnabled', 'winterAuto', 'winterStyle', 'snow', 'noteFrost', 'festiveTrim', 'garland', 'countdown', 'snowAmount', 'snowSpeed', 'appearance', 'glassDark', 'glassEnabled', 'transparency', 'extraPalette', 'extraAccent', 'accent', 'typeface', 'scalePercent', 'blur', 'animations', 'greeting', 'mascot', 'startPage', 'compact', 'showHome', 'readNotes', 'trashDays', 'confirmDelete', 'ruled', 'textSize', 'wordCount', 'entryColor', 'sortMode', 'alarm', 'highlightWeekends', 'scheduleView', 'reminderView', 'durationIndex', 'snapIndex', 'keepHistory', 'searchKey'])
                 if (saved[key] !== undefined) values[key] = saved[key]
             initialized = true
         }
+        onWelcomeSeenChanged: store("welcomeSeen")
         onWinterEnabledChanged: store("winterEnabled")
         onWinterAutoChanged: store("winterAuto")
         onWinterStyleChanged: store("winterStyle")
         onSnowChanged: store("snow")
+        onNoteFrostChanged: store("noteFrost")
+        onFestiveTrimChanged: store("festiveTrim")
         onGarlandChanged: store("garland")
         onCountdownChanged: store("countdown")
         onSnowAmountChanged: store("snowAmount")
@@ -103,7 +113,6 @@ QtObject {
         if (data.appearance===4) {
             data.glassEnabled=true
             data.appearance=data.glassDark ? 1 : 0
-
         }
     }
     property date calendarDay:new Date()
@@ -115,9 +124,10 @@ QtObject {
     function inSeason(d) {
         return d.getMonth()===11 || (d.getMonth()===0 && d.getDate()<=15)
     }
-    readonly property bool winter:data.winterEnabled && (!data.winterAuto || inSeason(calendarDay))
-    readonly property int landscape: Math.max(0, Math.min(2,data.winterStyle))
-    readonly property bool liquid: data.glassEnabled
+    readonly property bool winter:previewWinter>=0 ? previewWinter===1 : data.winterEnabled && (!data.winterAuto || inSeason(calendarDay))
+    readonly property var winterNames:["Арктика","Рождество","Полярная ночь","Праздничная ель","Альпийская деревня","Зимний маяк"]
+    readonly property int landscape: Math.max(0, Math.min(winterNames.length-1,data.winterStyle))
+    readonly property bool liquid: previewGlass>=0 ? previewGlass===1 : data.glassEnabled
     readonly property color glassBase:dark?"#3d424f":"#d8e4ed"
     readonly property color glass:liquid ? Qt.rgba(glassBase.r,glassBase.g,glassBase.b,1-data.transparency/100) : card
     readonly property bool dark: extended || data.appearance === 1 || (data.appearance === 2 && Qt.styleHints.colorScheme === Qt.Dark)
@@ -236,7 +246,7 @@ QtObject {
     }
     function resetLook() {
         data.winterEnabled=false;data.winterAuto=false;data.winterStyle=0
-        data.snow=true;data.garland=true;data.countdown=true
+        data.festiveTrim=true;data.noteFrost=true;data.snow=true;data.garland=true;data.countdown=true
         data.snowAmount=34;data.snowSpeed=25
         data.transparency=35;data.glassDark=false;data.glassEnabled=false
         data.extraAccent="#ff829b"

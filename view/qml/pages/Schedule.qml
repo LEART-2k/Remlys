@@ -69,7 +69,7 @@ Item {
         icon.width:19;icon.height:19;hoverEnabled:true
         icon.color: Prefs.ink
         Hint {text: (filters.visible) ? "" : parent.text}
-        background:Glass { 
+        background:Glass { festive:true;
 
             radius:10;color:tool.active?Prefs.soft:Prefs.card;hot:tool.hovered&&!tool.active;pushed:tool.down
             border.color:tool.active||tool.visualFocus?Prefs.focus:Prefs.line
@@ -119,7 +119,7 @@ Item {
             required property var modelData
             width:events.width-8;height:width<580?104:72
             onClicked:page.editor.readEntry(modelData)
-            background:Glass { 
+            background:Glass { festive:true;
 radius:12;color:Prefs.card;hot:row.hovered;pushed:row.down;border.color:theme.outline}
             Rectangle {x:12;y:12;width:5;height:44;radius:2;color:row.modelData.tint||"#b5a6f0"}
             Text {

@@ -55,6 +55,7 @@ FocusScope {
         const entry = snapshot()
         entry.title = entry.title.trim() || entry.plain.trim().slice(0,60) || "Без названия"
         entry.done = records.some(r=>r.uid===root.uid && r.done)
+        if (!kind) entry.repeatIndex=0
         if (kind!==1) {
             entry.location=""
             entry.finish=""
@@ -135,8 +136,14 @@ FocusScope {
     property string tool: ""
     readonly property var types: ["Заметка","Расписание","Напоминание"]
     readonly property var glyphs: ["notes","calendar","bell"]
-    readonly property string plain: body.text.length ? body.getText(0,body.length).replace(/\uFFFC/g," ").replace(/[\u2028\u2029]/g,"\n") : ""
-    readonly property bool hasPhoto: photos.loose.length>0 || body.text.includes("<img ")
+    readonly property string plain: {
+        const tags = body.text.match(/<img [^>]+>/g) || []
+        let i = 0
+        return body.getText(0,body.length).replace(/\uFFFC/g, function() {
+            return (tags[i++] || "").includes('alt="remlys:sketch"') ? "" : " "
+        }).replace(/[\u2028\u2029]/g,"\n")
+    }
+    readonly property bool hasPhoto: photos.loose.length>0 || photos.cleanHtml().includes("<img ")
     readonly property int words: (plain.match(/[^\s☐☑•]+/g)||[]).length
     function countLabel(n) {
         return n+" "+(n%100>=11 && n%100<=14 ? "слов" : n%10===1 ? "слово" : n%10>=2 && n%10<=4 ? "слова" : "слов")
@@ -184,7 +191,7 @@ FocusScope {
     function snapshot() {
         return {
             uid: root.uid, parentUid: root.parentUid, kind: root.kind,
-            title: titleField.text, html: body.text, plain: root.plain,
+            title: titleField.text, html: photos.cleanHtml(), plain: root.plain,
             important: root.important, pinned: root.pinned, tint: root.tint,
             date: dateField.text, begin: begin.text, finish: finish.text,
             allDay: allDay.checked, repeatIndex: repeatBox.currentIndex,
@@ -235,7 +242,7 @@ FocusScope {
         }
     }
 
-    Component.onCompleted: { Qt.callLater(root.prune); Qt.callLater(root.offerLastDraft) }
+    Component.onCompleted: Qt.callLater(root.prune)
 
     function offerLastDraft() {
         if (!canDraft || showing || recoveryPopup.visible) return
@@ -355,7 +362,8 @@ FocusScope {
         important=!!r.important
         files=r.files||[]
         photos.reset(r.loosePhotos)
-        sketch.restore(r.drawing)
+        sketch.restore(r.drawing,blocks.positions.sketch)
+        delete blocks.positions.sketch
         scroll.contentY=0
         tint=r.tint||Prefs.data.entryColor
         ruled=Prefs.data.ruled
@@ -399,9 +407,9 @@ FocusScope {
         if (kind && !day && (!valid.test(begin.text) || (kind===1 && (!valid.test(finish.text)||finish.text<=begin.text)))) {
             message="Проверь начало и конец";showTool("clock");return
         }
-        let entry={uid:root.uid,parentUid:root.parentUid,kind:kind,title:key||plain.trim().slice(0,60)||(hasPhoto?"Фотография":"Без названия"),
+        let entry={uid:root.uid,parentUid:root.parentUid,kind:kind,title:key||plain.trim().slice(0,60)||(hasPhoto?"Фотография":sketch.strokes.length?"Рисунок":"Без названия"),
             important:important,positions:blocks.positions,sizes:sizes,drawing:sketch.exportData(),
-            loosePhotos:photos.loose,html:body.text,plain:plain,files:files,tint:tint,pinned:pinned, recentAt:Date.now(),
+            loosePhotos:photos.loose,html:photos.cleanHtml(),plain:plain,files:files,tint:tint,pinned:pinned, recentAt:Date.now(),
             date:kind?dateField.text:"",begin:kind&&!day?begin.text:"",finish:kind===1&&!day?finish.text:"",
             allDay:day,repeatIndex:kind?repeatBox.currentIndex:0,location:kind===1?place.text:"",
             alarmIndex:kind===1?alarm.currentIndex:0,
@@ -431,7 +439,7 @@ FocusScope {
         if (options.visible) options.close()
         if (name==="draw") {
             tool="draw"
-            sketch.expanded=!sketch.expanded
+            sketch.toggle()
             if (sketch.expanded) Qt.callLater(scroll.showEnd)
             return
         }
@@ -686,6 +694,7 @@ radius: 10; color:Prefs.panel;border.color:parent.activeFocus?"#b5a6f0":Prefs.li
     }
     Glass {
         id: sheet
+        festive:true
         objectName: "noteEditorWindow"
         anchors.centerIn: parent
         width: parent.width - Math.min(parent.width*0.143,Math.max(16,parent.width-820))
@@ -827,7 +836,10 @@ radius: 10; color:Prefs.panel;border.color:parent.activeFocus?"#b5a6f0":Prefs.li
                 function showEnd() {
                     blocks.arrange()
                     let last=sketch.expanded && root.tool==="draw"?sketch:attachments.itemAt(attachments.count-1)
-                    if(last) contentY=Math.min(blocks.y+last.y,Math.max(0,blocks.y+last.y+last.height+8-height))
+                    if(last){
+                        const top=(last===sketch?0:blocks.y)+last.y
+                        contentY=Math.min(top,Math.max(0,top+last.height+8-height))
+                    }
                 }
                 clip:true;boundsBehavior:Flickable.StopAtBounds
                 ScrollBar.vertical:ScrollBar {}
@@ -844,7 +856,15 @@ radius: 10; color:Prefs.panel;border.color:parent.activeFocus?"#b5a6f0":Prefs.li
                         y:Math.round((Math.floor(scroll.contentY/body.pitch)+index+1)*body.pitch)-1
                     }
                 }
+                SketchPad {
+                    id:sketch
+                    photos:photos
+                    readOnly:false
+                    onStrokeFinished: if (root.tracking && root.canDraft)
+                        root.backend.schedule_draft(root.snapshot())
+                }
                 PhotoLayer {
+                    sketchBottom:sketch.sketchEnd
                     id:photos; playing:root.showing; objectName:"photoLayer"; field:body;viewport:scroll
                     onFailed:reason=>root.message=reason
                 }
@@ -886,7 +906,7 @@ radius: 10; color:Prefs.panel;border.color:parent.activeFocus?"#b5a6f0":Prefs.li
                 }
                 Item {
                     id:blocks
-                    y:Math.max(body.height,photos.photoBottom)+14; width:scroll.width-14
+                    y:Math.max(body.height,photos.photoBottom,sketch.sketchEnd)+14; width:scroll.width-14
                     property var positions:({})
                     property int topLayer:0
                     function raiseBlock(box) {
@@ -900,8 +920,8 @@ radius: 10; color:Prefs.panel;border.color:parent.activeFocus?"#b5a6f0":Prefs.li
                     }
                     function arrange() {
                         let bottom=0
-                        for(let i=0;i<=attachments.count;i++){
-                            let item=i===attachments.count?sketch:attachments.itemAt(i)
+                        for(let i=0;i<attachments.count;i++){
+                            let item=attachments.itemAt(i)
                             if(!item||!item.visible) continue
                             item.autoY=bottom
                             bottom=Math.max(bottom,item.y+item.height+12)
@@ -909,7 +929,7 @@ radius: 10; color:Prefs.panel;border.color:parent.activeFocus?"#b5a6f0":Prefs.li
                         measure()
                     }
                     function measure() {
-                        let h=sketch.visible?sketch.y+sketch.height:0
+                        let h=0
                         for(let i=0;i<attachments.count;i++){
                             let item=attachments.itemAt(i)
                             if(item) h=Math.max(h,item.y+item.height)
@@ -942,21 +962,6 @@ radius: 10; color:Prefs.panel;border.color:parent.activeFocus?"#b5a6f0":Prefs.li
                                 blocks.positions=coords
                                 root.sizes=next
                                 root.files=root.files.filter((v,i)=>i!==index)
-                            }
-                        }
-                    }
-                    SketchPad {
-                        id: sketch
-                        available: blocks.width
-                        // Точки добавляются в существующий массив. Снимаем весь штрих при отпускании.
-                        Connections {
-                            target: {
-                                const canvas = Array.from(sketch.children).find(child => child instanceof Canvas)
-                                return canvas ? Array.from(canvas.children).find(child => child instanceof MouseArea) || null : null
-                            }
-                            function onPressedChanged() {
-                                if (target && !target.pressed && root.tracking && root.canDraft)
-                                    root.backend.schedule_draft(root.snapshot())
                             }
                         }
                     }

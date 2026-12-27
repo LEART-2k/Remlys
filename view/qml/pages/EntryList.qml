@@ -40,7 +40,7 @@ Item {
         icon.color:Prefs.ink
         hoverEnabled:true
         Hint { text:exportNotes.text }
-        background:Glass {
+        background:Glass { festive:true;
             radius:10
             color:Prefs.card
             hot:exportNotes.hovered
@@ -93,6 +93,7 @@ Item {
         }
         delegate: ItemDelegate {
             id: card
+            required property int index
             required property var modelData
             objectName: "noteCard"+modelData.uid
             width: list.width-(Prefs.liquid?20:0)
@@ -102,7 +103,7 @@ Item {
             Accessible.name: modelData.title
             readonly property color tint: modelData.tint || Prefs.accent
             onClicked: view.editor.openEntry(modelData)
-            background:Glass { sheen:.82;pushed:card.down
+            background:Glass { festive:true;trimAllowed:Prefs.data.noteFrost;trimVariant:card.index;sheen:.82;pushed:card.down
 
                 radius: Prefs.liquid ? 22 : 15
                 color:Prefs.glass;hot:card.hovered

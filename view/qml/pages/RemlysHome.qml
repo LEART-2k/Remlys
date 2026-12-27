@@ -6,6 +6,7 @@ import QtQuick.Controls.impl as Impl
 
 Item {
     id: welcome
+    readonly property Item createTarget:create
     Theme { id: appTheme }
     objectName: "homePage"
     FontLoader {
@@ -171,7 +172,9 @@ Item {
                     color: Prefs.accent
                 }
                 Glass {
+                    festive:true
                     visible:Prefs.winter && Prefs.data.countdown
+                    tint:Prefs.liquid?Qt.rgba(Prefs.glass.r,Prefs.glass.g,Prefs.glass.b,Math.max(.85,Prefs.glass.a)):Prefs.card
                     anchors.horizontalCenter:parent.horizontalCenter
                     width:Math.min(parent.width,counter.implicitWidth+40);height:40;radius:20
                     border.color:Prefs.line
@@ -265,6 +268,7 @@ Item {
                             onClicked: welcome.editor.readEntry(modelData)
                             background: Item {}
                             contentItem: Glass {
+                                festive:true;trimVariant:card.index
                                 radius: 18
                                 color: Prefs.liquid ? Prefs.glass : [appTheme.note,appTheme.event,appTheme.reminder][card.kind]
                                 border.width: card.visualFocus ? 2 : 0
@@ -318,6 +322,27 @@ Item {
                 Item {
                     width: parent.width
                     height: welcome.height < 700 ? 30 : 46
+                    Canvas {
+                        visible:Prefs.winter
+                        enabled:false
+                        property bool night:Prefs.dark
+                        onNightChanged:requestPaint()
+                        onVisibleChanged:if(visible)requestPaint()
+                        width:Math.min(385,parent.width+40)
+                        height:welcome.upcomingItems.length?78:125
+                        x:-38;y:parent.height-height/2+(welcome.upcomingItems.length?-12:5)
+                        onPaint:{
+                            const c=getContext("2d")
+                            c.reset()
+                            c.clearRect(0,0,width,height)
+                            c.scale(width/2,height/2)
+                            const g=c.createRadialGradient(1,1,0,1,1,1)
+                            g.addColorStop(0,night?"rgba(18,26,47,.65)":"rgba(251,253,255,.77)")
+                            g.addColorStop(.52,night?"rgba(18,26,47,.47)":"rgba(251,253,255,.57)")
+                            g.addColorStop(1,night?"rgba(18,26,47,0)":"rgba(251,253,255,0)")
+                            c.fillStyle=g;c.fillRect(0,0,2,2)
+                        }
+                    }
                     Text {
                         anchors.bottom: parent.bottom
                         text: "Ближайшие дела"
@@ -348,7 +373,7 @@ Item {
                         onClicked:welcome.editor.readEntry(modelData)
                         width: centerBlock.width
                         height: welcome.height < 700 ? 52 : 64
-                        background:Glass {
+                        background:Glass { festive:true;trimVariant:task.index;
                             radius:Prefs.liquid?20:14
                             tint:Prefs.liquid?Prefs.glass:appTheme.surface
                             hot:task.hovered;pushed:task.down;ring:task.visualFocus
@@ -398,7 +423,7 @@ Item {
                     text: "Ближайших дел пока нет"
                     font.family: welcome.fontName
                     font.pixelSize: Prefs.px(15)
-                    color: Prefs.muted
+                    color: Prefs.winter ? Prefs.ink : Prefs.muted
                 }
             }
         }
@@ -474,7 +499,7 @@ Item {
             icon.height: 25
             icon.color: Prefs.ink
             onClicked: welcome.recentRequested()
-            background:Glass { 
+            background:Glass { festive:true;trimVariant:1
 
                 radius: 16
                 color:Prefs.panel;hot:recent.hovered;pushed:recent.down

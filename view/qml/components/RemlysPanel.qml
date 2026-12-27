@@ -4,6 +4,8 @@ import QtQuick.Controls.Basic
 
 Glass {
     id: rail
+    keepTrimLoaded:true
+    festive:Prefs.liquid
     radius:Prefs.liquid?26:0
     Theme { id: appTheme }
     objectName: "sidebar"
@@ -12,6 +14,7 @@ Glass {
         source: appTheme.headingFont
     }
 
+    readonly property var tourItems:[newNoteButton,notesButton,scheduleButton,remindersButton,null,settingsButton]
     signal createRequested()
     property bool normalCompact: false
     property bool expandedInSettings:false
@@ -37,6 +40,8 @@ Glass {
     property bool ready:false
     Glass {
         id: selectedLens
+        keepTrimLoaded:true
+        festive:true;trimVariant:1
         objectName:"navigationHighlight"
         visible: rail.selectedPage!==4 || Prefs.data.showHome
         x:12

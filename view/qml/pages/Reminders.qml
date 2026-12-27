@@ -76,7 +76,7 @@ Item {
         hoverEnabled:true
         icon.color: Prefs.ink
         Hint {text: (filters.visible || sorting.visible) ? "" : parent.text}
-        background:Glass { 
+        background:Glass { festive:true;
 
             radius:Prefs.liquid?18:10
             color:tool.active?Prefs.soft:Prefs.card;hot:tool.hovered&&!tool.active;pushed:tool.down
@@ -172,7 +172,7 @@ Item {
                             width:section.width;height:width<650?108:72
                             hoverEnabled:true
                             onClicked:page.editor.readEntry(entry)
-                            background:Glass { 
+                            background:Glass { festive:true;
 radius:14;border.color:theme.outline;color:Prefs.card;hot:line.hovered&&!more.hovered&&!done.hovered;pushed:line.down}
                             RowLayout {
                                 anchors.fill:parent;anchors.margins:12;anchors.bottomMargin:line.width<650?53:12;spacing:9
