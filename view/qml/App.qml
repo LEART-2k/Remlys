@@ -11,7 +11,7 @@ Window {
     minimumHeight: 540
 
     visible: true
-    title: "Remlys"
+    title: Prefs.releaseLabel
     palette.window: Prefs.surface
     palette.windowText: Prefs.ink
     palette.base: Prefs.card

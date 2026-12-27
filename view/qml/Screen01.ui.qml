@@ -31,6 +31,11 @@ Rectangle {
         visible: !editorOverlay.visible
         anchors.fill: parent
         color: appTheme.surface
+        WinterScene {
+            anchors.fill:parent
+            visible:Prefs.winter
+            quiet:sidebar.currentIndex !== 4
+        }
         RemlysPanel {
             id: sidebar
             searching: globalSearch.visible
@@ -53,8 +58,14 @@ Rectangle {
         Item {
             id: contentArea
             objectName: "contentArea"
-            anchors.left: sidebar.right
-            anchors.right: parent.right
+            // Lay out pages once per toggle. Only the visual transform follows the rail.
+            x: sidebar.x + sidebar.width
+            width: parent.width - sidebar.x - sidebar.layoutWidth
+            transform: Scale {
+                xScale: (mainPage.width - contentArea.x) / Math.max(1,contentArea.width)
+            }
+            layer.enabled: sidebar.moving
+            layer.smooth: true
             anchors.top: parent.top
             anchors.bottom: parent.bottom
             RemlysHome {

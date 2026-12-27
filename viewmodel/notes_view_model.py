@@ -8,7 +8,7 @@ from tempfile import TemporaryDirectory
 from typing import Any, Callable
 from uuid import UUID, uuid4
 
-from PySide6.QtCore import QObject, Property, QTimer, QUrl, Signal, Slot
+from PySide6.QtCore import QIODevice, QSaveFile, QObject, Property, QTimer, QUrl, Signal, Slot
 from PySide6.QtGui import QImageReader
 from PySide6.QtWidgets import QSystemTrayIcon
 
@@ -142,6 +142,34 @@ class NotesViewModel(QObject):
         except Exception as error:
             logging.exception("Ошибка работы с записью")
             return {"error": str(error) or "Не удалось изменить запись"}
+
+    @Slot(QUrl, QUrl, result="QVariantMap")
+    def save_attachment(self, source: QUrl, target: QUrl) -> Entry:
+        if not source.isLocalFile() or not target.isLocalFile():
+            return {"error": "Выбери файл на компьютере"}
+        output = QSaveFile(target.toLocalFile())
+        try:
+            with Path(source.toLocalFile()).open("rb") as stream:
+                if not output.open(QIODevice.OpenModeFlag.WriteOnly):
+                    raise OSError(output.errorString())
+                while chunk := stream.read(1024 * 1024):
+                    if output.write(chunk) != len(chunk):
+                        raise OSError(output.errorString())
+            if not output.commit():
+                raise OSError(output.errorString())
+            return {"value": True}
+        except OSError as error:
+            if output.isOpen():
+                output.cancelWriting()
+            return {"error": f"Не удалось сохранить вложение. {error}"}
+
+    @Slot("QVariantList", result="QVariantMap")
+    def export_rows(self, ids: list[str]) -> Entry:
+        try:
+            return {"value": self._entries.export_rows(ids)}
+        except Exception as error:
+            logging.exception("Ошибка подготовки экспорта")
+            return {"error": str(error) or "Не удалось прочитать записи"}
 
     @Slot(str, result="QVariantMap")
     def open_entry(self, uid: str) -> Entry:

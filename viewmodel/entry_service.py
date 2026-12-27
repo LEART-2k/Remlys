@@ -96,7 +96,7 @@ class EntryService:
             for row in self._entries.values()
         ]
 
-    def open_entry(self, uid: str) -> Entry:
+    def _materialize(self, uid: str) -> tuple[Entry, dict[str, UUID]]:
         row = self._entries[uid].copy()
         urls: dict[str, UUID] = {}
         for attachment in self._application.attachments_for(UUID(uid)):
@@ -109,11 +109,24 @@ class EntryService:
                 path.write_bytes(attachment.data)
             urls[QUrl.fromLocalFile(str(path)).toString()] = attachment.id
 
-        self._opened = {uid: urls}
         row["files"] = list(urls)
         remap(row, {str(key): url for url, key in urls.items()})
         if not row["html"]:
             row["html"] = escape(row["plain"]).replace("\n", "<br>")
+        return row, urls
+
+    def export_rows(self, ids: list[str]) -> list[Entry]:
+        rows: list[Entry] = []
+        for uid in ids:
+            if uid not in self._entries or self._entries[uid].get("deletedAt"):
+                raise ValueError("Запись недоступна. Обнови список.")
+            row, _ = self._materialize(uid)
+            rows.append(row)
+        return rows
+
+    def open_entry(self, uid: str) -> Entry:
+        row, urls = self._materialize(uid)
+        self._opened = {uid: urls}
         change = {"recentAt": now_ms(), "hiddenRecent": False}
         self.patch(uid, change)
         row.update(change)
