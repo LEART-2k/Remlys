@@ -1,4 +1,3 @@
-"""Маршрутизация уведомлений Remlys и работа с Windows Runtime."""
 import ctypes
 import heapq
 import json
