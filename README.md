@@ -9,7 +9,11 @@
 Записывайте идеи, планируйте встречи и вовремя вспоминайте о важном.<br>
 Capture ideas, plan your day and get a reminder when it matters.
 
-[Русский](#ru)　·　[English](#en)　·　[Галерея / Gallery](#gallery)　·　[Обратная связь / Feedback](#feedback)
+[![Скачать Remlys для Windows x64](https://img.shields.io/badge/Download-Windows_x64-7655C9?style=for-the-badge&logo=github&logoColor=white)](https://github.com/LEART-2k/Remlys/releases/download/v1.0.0-beta/Remlys-Setup.1.0.beta-x64.exe) [![Все версии / Releases](https://img.shields.io/badge/Releases-343B54?style=for-the-badge&logo=github&logoColor=white)](https://github.com/LEART-2k/Remlys/releases) [![Сообщить об ошибке / Issues](https://img.shields.io/badge/Issues-A34768?style=for-the-badge&logo=github&logoColor=white)](https://github.com/LEART-2k/Remlys/issues)
+
+![Python](https://img.shields.io/badge/Python-3776AB?style=flat-square&logo=python&logoColor=white) ![QML](https://img.shields.io/badge/QML-26765B?style=flat-square&logo=qt&logoColor=white) ![PySide6](https://img.shields.io/badge/PySide6-226955?style=flat-square&logo=qt&logoColor=white) ![attrs](https://img.shields.io/badge/attrs-466887?style=flat-square&logo=python&logoColor=white) ![SQLite](https://img.shields.io/badge/SQLite-20567C?style=flat-square&logo=sqlite&logoColor=white)
+
+[Скачать для Windows x64](https://github.com/LEART-2k/Remlys/releases/download/v1.0.0-beta/Remlys-Setup.1.0.beta-x64.exe)　·　[Русский](#ru)　·　[English](#en)　·　[Галерея / Gallery](#gallery)　·　[Обратная связь / Feedback](#feedback)
 
 </div>
 
